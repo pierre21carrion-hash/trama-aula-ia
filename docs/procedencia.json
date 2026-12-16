@@ -1,0 +1,452 @@
+[
+  {
+    "module": 0,
+    "doc": "Modulo-0-Fundamentos-de-la-IA.docx",
+    "notes": [
+      "Fuentes oficiales consultadas mediante búsqueda y apertura de páginas.",
+      "Los precios de los ejercicios son ficticios y sirven para practicar cálculos. Las tarifas reales deben consultarse antes de presupuestar.",
+      "Se evitaron nombres comerciales y límites numéricos que cambian con frecuencia. Para un modelo concreto, consulta su ficha vigente.",
+      "La disponibilidad de temperatura, modalidades y límites depende del modelo y del producto utilizado."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "0.1",
+        "Qué es IA, ML, deep learning y LLM"
+      ],
+      [
+        "0.2",
+        "Tokens y predicción"
+      ],
+      [
+        "0.3",
+        "Ventana de contexto y parámetros"
+      ],
+      [
+        "0.4",
+        "Alucinaciones y no determinismo"
+      ],
+      [
+        "0.5",
+        "Modelos, costo, latencia y elección"
+      ],
+      [
+        "0.6",
+        "Modalidades"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 1,
+    "doc": "Módulo 1 - Prompting.docx",
+    "notes": [
+      "Las guías oficiales se consultaron el 15 de diciembre de 2026. No se incluyen precios, cursos ni nombres comerciales de modelos. Los casos, presupuestos y resultados esperados son ejemplos didácticos ficticios, no mediciones de rendimiento.",
+      "La documentación consultada confirma la existencia de Structured Outputs. Su disponibilidad y configuración dependen del modelo y del servicio. Las actividades no requieren esa función ni acceso a una API.",
+      "La denominación y configuración de instrucciones de sistema y desarrollador varían entre plataformas. Los ejercicios de rol funcionan como mensajes del usuario en cualquier chat.",
+      "Se enseña metodología de comprobación sin depender de Evals API. No quedan datos marcados como [verificar]. Las páginas pueden cambiar, por lo que las funciones técnicas deben revisarse nuevamente antes de implementarlas.",
+      "Las soluciones modelo representan entregas esperadas. Se pueden obtener respuestas diferentes en un chat y deben contrastarse con los criterios de cada actividad."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "1.1",
+        "Claridad y especificidad"
+      ],
+      [
+        "1.2",
+        "Separar instrucciones, contexto y datos"
+      ],
+      [
+        "1.3",
+        "Ejemplos few-shot"
+      ],
+      [
+        "1.4",
+        "Roles y system prompts"
+      ],
+      [
+        "1.5",
+        "Control del formato de salida"
+      ],
+      [
+        "1.6",
+        "Razonamiento y verificación"
+      ],
+      [
+        "1.7",
+        "Encadenamiento y plantillas"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen para continuidad y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 2,
+    "doc": "Módulo 2 - Ingeniería de contexto.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. El contenido evita nombres de modelos, precios y límites numéricos de ventana que pueden cambiar. No quedan datos marcados como [verificar]. Los ejemplos son ficticios y no representan políticas reales.",
+      "La expresión «presupuesto de atención» se utiliza como metáfora práctica, no como una medida universal. La eficacia de una posición concreta dentro de un documento depende de la tarea y del sistema, por lo que no se atribuye una regla absoluta.",
+      "Las capacidades de búsqueda, memoria y manejo de archivos varían entre chats. Todas las actividades pueden hacerse pegando material ficticio y verificando manualmente las respuestas. Las guías citadas tratan métodos generales; sus funciones técnicas deben revisarse antes de implantarlas en una aplicación."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "2.1",
+        "Concepto y presupuesto de atención"
+      ],
+      [
+        "2.2",
+        "Alta señal frente a ruido"
+      ],
+      [
+        "2.3",
+        "RAG y búsqueda agentiva"
+      ],
+      [
+        "2.4",
+        "Memoria y notas externas"
+      ],
+      [
+        "2.5",
+        "Historiales largos, resumen y subagentes"
+      ],
+      [
+        "2.6",
+        "Documentos largos y posición de datos"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen para continuidad y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 3,
+    "doc": "Módulo 3 - Herramientas y MCP.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. Se verificaron las descripciones generales de llamadas a funciones, herramientas integradas y arquitectura de MCP. No se incluyen precios, nombres de modelos ni parámetros de API sujetos a cambio. No quedan datos marcados [verificar].",
+      "Los ejemplos son ficticios y se practican mediante simulación en cualquier chat. Un chat sin acceso a herramientas no ejecutará realmente las llamadas descritas. Las implementaciones concretas deben consultar la documentación vigente de cada plataforma antes de programarse."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "3.1",
+        "Ciclo de llamada de herramientas"
+      ],
+      [
+        "3.2",
+        "Diseño de herramientas"
+      ],
+      [
+        "3.3",
+        "Herramientas integradas"
+      ],
+      [
+        "3.4",
+        "Conjuntos mínimos y carga diferida"
+      ],
+      [
+        "3.5",
+        "Manejo de errores"
+      ],
+      [
+        "3.6",
+        "Model Context Protocol"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 4,
+    "doc": "Módulo 4 - Skills.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. Las reglas de empaquetado y activación dependen de la plataforma; verifica la documentación vigente antes de instalar una skill. Los nombres de modelos, precios y cursos no son necesarios para este módulo y no se incluyen. No quedan datos marcados como [verificar].",
+      "Los ejemplos de escuela y atención al cliente son ficticios. Las actividades usan texto en cualquier chat y no requieren funciones de skills integradas. La prueba manual de una descripción enseña el criterio de selección, pero no demuestra cómo se activará en una plataforma concreta."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "4.1",
+        "Qué es una skill"
+      ],
+      [
+        "4.2",
+        "Estructura y SKILL.md"
+      ],
+      [
+        "4.3",
+        "Divulgación progresiva"
+      ],
+      [
+        "4.4",
+        "Descripción que se activa"
+      ],
+      [
+        "4.5",
+        "Skill, prompt, herramienta o instrucciones de proyecto"
+      ],
+      [
+        "4.6",
+        "Probar, mantener y compartir"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 5,
+    "doc": "Módulo 5 - Agentes y workflows.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. Los patrones se explican como conceptos generales; no se incluyen nombres de modelos, precios ni funciones de API sujetas a cambios. No quedan datos marcados como [verificar]. Los casos y resultados de actividades son ficticios.",
+      "La guía de Anthropic sobre agentes indica que parte de su panorama de herramientas ha cambiado desde su publicación. Se utiliza aquí para los patrones conceptuales, corroborados con la guía de OpenAI. El diseño concreto de un sistema debe verificarse contra la documentación vigente de la plataforma elegida."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "5.1",
+        "Qué es un agente"
+      ],
+      [
+        "5.2",
+        "Workflows frente a agentes"
+      ],
+      [
+        "5.3",
+        "LLM aumentado"
+      ],
+      [
+        "5.4",
+        "Encadenamiento, enrutamiento y paralelización"
+      ],
+      [
+        "5.5",
+        "Orquestador-trabajadores y evaluador-optimizador"
+      ],
+      [
+        "5.6",
+        "Multiagente: manager pattern y handoffs"
+      ],
+      [
+        "5.7",
+        "Cuándo no usar un agente"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 6,
+    "doc": "Módulo 6 - Evaluación.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. OpenAI informa que su Evals API y su panel cerraron el 30 de noviembre de 2026. Este módulo enseña metodología de evaluación independiente de esa API. No se incluyen nombres de modelos, cursos ni precios. No quedan datos marcados como [verificar].",
+      "Los umbrales y resultados numéricos de los ejemplos son ficticios. Una muestra pequeña sirve para aprender el método, pero no ofrece una estimación fiable para todos los usuarios o situaciones. Antes de utilizar conversaciones reales como casos, deben retirarse los datos personales innecesarios."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "6.1",
+        "Por qué evaluar"
+      ],
+      [
+        "6.2",
+        "Criterios de éxito"
+      ],
+      [
+        "6.3",
+        "Conjuntos de prueba"
+      ],
+      [
+        "6.4",
+        "Tipos de evaluadores"
+      ],
+      [
+        "6.5",
+        "Evaluación continua"
+      ],
+      [
+        "6.6",
+        "Regresiones y comparación de versiones"
+      ],
+      [
+        "6.7",
+        "El anti-patrón de evaluar a ojo"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 7,
+    "doc": "Módulo 7 - Ingeniería de proyectos con IA.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. Se evitaron nombres de modelos, funciones concretas de API, cursos y precios reales sujetos a cambios. No quedan datos marcados como [verificar]. Las tarifas y volúmenes del ejercicio de despliegue son ficticios y no constituyen un presupuesto real.",
+      "Las actividades pueden hacerse en cualquier chat con documentos y datos inventados. Los temas de privacidad, permisos y despliegue explican decisiones de proyecto, no sustituyen la revisión de requisitos legales o técnicos aplicables a una implementación concreta. La guía de Anthropic sobre agentes se utiliza para patrones generales; su panorama de herramientas ha cambiado desde la publicación."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "7.1",
+        "Definir problema y usuario"
+      ],
+      [
+        "7.2",
+        "¿Hace falta IA?"
+      ],
+      [
+        "7.3",
+        "Arquitectura y flujos"
+      ],
+      [
+        "7.4",
+        "Prototipado rápido"
+      ],
+      [
+        "7.5",
+        "Datos, fuentes y privacidad"
+      ],
+      [
+        "7.6",
+        "Despliegue, latencia y costo"
+      ],
+      [
+        "7.7",
+        "Observabilidad y trazas"
+      ],
+      [
+        "7.8",
+        "Mantenimiento y mejora continua"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 8,
+    "doc": "Módulo 8 - Seguridad, privacidad y ética.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. Se evitaron nombres de modelos, precios, cursos y funciones de API que cambian. No quedan datos marcados como [verificar]. Los ejemplos son ficticios y no contienen técnicas ofensivas operativas.",
+      "Las categorías de datos sensibles se explican con sentido práctico; su clasificación jurídica depende del lugar y requiere comprobar la norma aplicable antes de implantar un sistema real. Las actividades de seguridad se limitan a documentos y sistemas de prueba creados por el alumno. Ninguna técnica de prompt garantiza seguridad por sí sola."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "8.1",
+        "Inyección directa e indirecta"
+      ],
+      [
+        "8.2",
+        "Jailbreaks y filtración de prompts"
+      ],
+      [
+        "8.3",
+        "Mínimo privilegio y sandboxing"
+      ],
+      [
+        "8.4",
+        "Confirmación humana"
+      ],
+      [
+        "8.5",
+        "Datos personales y sensibles"
+      ],
+      [
+        "8.6",
+        "Sesgos, transparencia y uso responsable"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen y notas de revisión"
+      ]
+    ],
+    "changes": []
+  },
+  {
+    "module": 9,
+    "doc": "Módulo 9 - Proyecto final y trayectoria.docx",
+    "notes": [
+      "Fuentes oficiales consultadas el 15 de diciembre de 2026. OpenAI Academy y sus cursos se verificaron en páginas oficiales. La dirección antigua anthropic.skilljar.com no pudo abrirse directamente mediante la herramienta de búsqueda. La existencia de recursos de Anthropic Academy se comprobó en una página oficial de Anthropic, pero no se afirma un catálogo ni una certificación específica de esa plataforma. Ese detalle queda marcado [verificar] antes de recomendar una inscripción.",
+      "Las ofertas, insignias, requisitos y contenidos de cursos pueden cambiar. Se evitaron precios, fechas de inicio y promesas de acceso no comprobadas. La Evals API de OpenAI cerró el 30 de noviembre de 2026; el módulo utiliza la metodología de evaluación y no depende de esa API. Los proyectos y ejemplos del módulo son ficticios."
+    ],
+    "index": [
+      [
+        "Tema",
+        "Contenido"
+      ],
+      [
+        "9.1",
+        "Proyecto integrador"
+      ],
+      [
+        "9.2",
+        "Documentación y presentación"
+      ],
+      [
+        "9.3",
+        "Trayectorias profesionales"
+      ],
+      [
+        "9.4",
+        "Recursos y certificaciones"
+      ],
+      [
+        "Cierre",
+        "Glosario, resumen final y notas de revisión"
+      ]
+    ],
+    "changes": [
+      {
+        "at": 101,
+        "original": "OpenAI Academy ofrece cursos sobre uso y construcción con IA, y su catálogo actual puede consultarse en sus páginas oficiales. Anthropic publica guías técnicas y recursos educativos oficiales. La antigua dirección de Anthropic Academy proporcionada en este curso no pudo verificarse directamente con la herramienta de búsqueda utilizada; por eso conviene acceder desde páginas oficiales de Anthropic y confirmar allí la oferta vigente.",
+        "reason": "La dirección antigua sin verificar y el estado del catálogo no se presentan como recomendaciones vigentes."
+      }
+    ]
+  }
+]
