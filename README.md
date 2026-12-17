@@ -35,15 +35,16 @@ El ZIP y Python solo son necesarios para regenerar el curso o contrastarlo con e
 
 ## Avance y autoevaluación
 
-Las respuestas se guardan en localStorage por actividad y fase. Usar el mismo navegador, perfil y dirección permite retomar el trabajo. Los datos de otros orígenes y navegadores quedan separados. Eliminar el almacenamiento del sitio elimina el avance. Un perfil compartido también comparte este cuaderno.
+El modo invitado guarda el cuaderno en localStorage. Puedes exportarlo e importarlo en otro navegador desde **Mi progreso**. Usar el mismo navegador, perfil y dirección permite retomar el trabajo. Los datos de otros orígenes y navegadores quedan separados. Eliminar el almacenamiento del sitio elimina el avance. Un perfil compartido también comparte este cuaderno.
 
 La interfaz distingue lecturas, borradores y prácticas revisadas. Las respuestas libres se contrastan con la solución y los niveles de la rúbrica original. Una revisión registrada indica que la persona evaluó su trabajo. Las fases del proyecto requieren evidencias y comprobaciones para la revisión final. La síntesis se puede exportar en JSON también como borrador.
 
-Los registros incluyen una versión de contenido. Ante un cambio de revisión se recupera el texto y se reinicia su revisión. Las estructuras dañadas se aíslan por registro y se conserva una copia local. Si el navegador impide escribir, se muestra un aviso y se puede seguir trabajando en memoria.
+Los registros incluyen una versión de contenido. Ante un cambio de revisión se recupera el texto y se reinicia su revisión. La migración conserva las claves antiguas y respalda los registros dañados. Si el navegador impide escribir, se muestra un aviso y se puede seguir trabajando en memoria.
 
 ## Verificación
 
 ```sh
+node scripts/audit-course.mjs
 npm run check
 npm run build
 npm run test:e2e
@@ -51,4 +52,4 @@ npm run test:e2e
 
 Las pruebas usan Playwright, Microsoft Edge si está instalado en macOS, o Chromium. Para un entorno nuevo con Chromium, ejecuta `npx playwright install chromium`. Puedes especificar otro canal compatible con `PLAYWRIGHT_CHANNEL`. Las pruebas arrancan el servidor de producción si hace falta y utilizan perfiles de navegador aislados.
 
-La aplicación vincula el servidor a la interfaz de bucle local. Zod comprueba el contenido importado y la forma de los registros persistentes. React representa el texto como datos. El material importado no se interpreta como HTML ni se ejecuta. El diseño prescinde de cuentas, servicios de modelos, llamadas a herramientas y una base de datos remota.
+La aplicación vincula el servidor a la interfaz de bucle local. Zod comprueba el contenido importado y la forma de los registros persistentes. React representa el texto como datos. El material importado no se interpreta como HTML ni se ejecuta. El modo invitado funciona sin cuentas ni servicios externos. La sincronización opcional usa Supabase Auth y una ruta de servidor. Consulta la [configuración y las reglas de evaluación](docs/avance.md).

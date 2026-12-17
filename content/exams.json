@@ -1,0 +1,472 @@
+[
+  [
+    {
+      "prompt": "Que trabaja con varias modalidades.",
+      "options": [
+        "Multimodal",
+        "Probabilidad",
+        "No determinismo"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Información falsa o sin respaldo presentada como válida.",
+      "options": [
+        "Alucinación",
+        "Autorregresivo",
+        "Multimodal"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Campo dedicado a sistemas que realizan tareas asociadas con capacidades inteligentes.",
+      "options": [
+        "IA",
+        "Token",
+        "Aprendizaje profundo"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Valores numéricos aprendidos durante el entrenamiento.",
+      "options": [
+        "Token",
+        "LLM",
+        "Parámetros"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Posibilidad de obtener resultados diferentes bajo condiciones equivalentes.",
+      "options": [
+        "Multimodal",
+        "No determinismo",
+        "Probabilidad"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Reglas de prioridad entre instrucciones.",
+      "options": [
+        "Encadenamiento",
+        "Jerarquía de instrucciones",
+        "Few-shot"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Situación ambigua o cercana a una frontera de decisión.",
+      "options": [
+        "Caso límite",
+        "Jerarquía de instrucciones",
+        "Inyección de instrucciones"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Formato de texto para representar datos estructurados.",
+      "options": [
+        "Verificación",
+        "Caso límite",
+        "JSON"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Entrada utilizada para comprobar comportamiento.",
+      "options": [
+        "Rol descriptivo",
+        "Verificación",
+        "Caso de prueba"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Parte identificada de la información.",
+      "options": [
+        "Esquema",
+        "Campo",
+        "Encadenamiento"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Información que sustenta o cambia la respuesta.",
+      "options": [
+        "Fuente",
+        "Señal",
+        "Memoria"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Documento cuya extensión o estructura dificulta localizar toda la información pertinente.",
+      "options": [
+        "Señal",
+        "Documento largo",
+        "Memoria"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Proceso basado en un modelo encargado de una parte del trabajo.",
+      "options": [
+        "Búsqueda agentiva",
+        "Historial",
+        "Subagente"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Búsqueda y selección de información pertinente.",
+      "options": [
+        "Recuperación",
+        "Ruido",
+        "Posición de datos"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Ubicación de un dato dentro de un documento.",
+      "options": [
+        "Posición de datos",
+        "Nota externa",
+        "Búsqueda agentiva"
+      ],
+      "answer": 0
+    }
+  ],
+  [
+    {
+      "prompt": "Dato enviado a una herramienta.",
+      "options": [
+        "Herramienta integrada",
+        "Argumento",
+        "Conjunto mínimo"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Plantilla reutilizable expuesta por un servidor.",
+      "options": [
+        "MCP",
+        "Prompt MCP",
+        "Argumento"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Solicitud estructurada para utilizar una capacidad.",
+      "options": [
+        "Cliente MCP",
+        "Argumento",
+        "Llamada de herramienta"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Componente del host que se comunica con un servidor.",
+      "options": [
+        "Mínimo privilegio",
+        "Error de validación",
+        "Cliente MCP"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Contenido identificable que un servidor puede ofrecer.",
+      "options": [
+        "Herramienta integrada",
+        "Recurso",
+        "Llamada de herramienta"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Selección y carga de una skill para una solicitud pertinente.",
+      "options": [
+        "Activación",
+        "Skill",
+        "SKILL.md"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Caso preparado para observar un comportamiento.",
+      "options": [
+        "Caso negativo",
+        "Prueba",
+        "Frontmatter YAML"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Solicitud que no debería utilizarla.",
+      "options": [
+        "Caso negativo",
+        "SKILL.md",
+        "Prueba"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Archivo de apoyo consultado para una tarea específica.",
+      "options": [
+        "Prueba",
+        "Instrucciones de proyecto",
+        "Referencia"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Datos que describen un archivo o recurso.",
+      "options": [
+        "YAML",
+        "Metadatos",
+        "Caso positivo"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Componente que divide trabajo y reúne resultados.",
+      "options": [
+        "Workflow",
+        "Orquestador",
+        "Evaluador-optimizador"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Traspaso explícito de control a otro agente.",
+      "options": [
+        "Línea de base",
+        "Bucle de ejecución",
+        "Handoff"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Sistema que usa un modelo para decidir pasos y utilizar capacidades dentro de límites.",
+      "options": [
+        "Línea de base",
+        "Agente de IA",
+        "Manager pattern"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Patrón de borrador, evaluación y corrección.",
+      "options": [
+        "LLM aumentado",
+        "Evaluador-optimizador",
+        "Agente de IA"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Secuencia organizada de pasos para alcanzar un resultado.",
+      "options": [
+        "Paralelización",
+        "Workflow",
+        "Handoff"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Casos correctos divididos entre casos probados.",
+      "options": [
+        "Tasa de acierto",
+        "Regresión",
+        "Evaluación continua"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Método o persona que juzga una salida.",
+      "options": [
+        "Conjunto de prueba",
+        "Evaluador",
+        "Sistema"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Estado identificable de prompt, fuentes, herramientas y configuración.",
+      "options": [
+        "Rúbrica",
+        "Evaluador",
+        "Versión"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Entrada con resultado esperado o criterio de juicio.",
+      "options": [
+        "Conjunto reservado",
+        "Evaluación continua",
+        "Caso de prueba"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "LLM que aplica una rúbrica a una salida.",
+      "options": [
+        "Comprobación determinista",
+        "Evaluador basado en un modelo",
+        "Versión"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Versión inicial construida para aprender.",
+      "options": [
+        "Prototipo",
+        "Métrica",
+        "Privacidad"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Otra forma de resolver el mismo problema.",
+      "options": [
+        "Arquitectura",
+        "Datos",
+        "Alternativa"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Capacidad de comprender el funcionamiento mediante registros y medidas.",
+      "options": [
+        "Observabilidad",
+        "Costo",
+        "Línea de base"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Trabajo para conservar un sistema útil y seguro.",
+      "options": [
+        "Flujo",
+        "Alternativa",
+        "Mantenimiento"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Lugar donde la persona interactúa con el sistema.",
+      "options": [
+        "Latencia",
+        "Interfaz",
+        "Mejora continua"
+      ],
+      "answer": 1
+    }
+  ],
+  [
+    {
+      "prompt": "Ejecución de una operación en un entorno con límites definidos.",
+      "options": [
+        "Sandboxing",
+        "Jailbreak",
+        "Filtración de prompts"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Tratamiento destinado a impedir relación con una persona.",
+      "options": [
+        "Datos personales",
+        "Procedencia",
+        "Anonimización"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Acceso limitado a lo necesario para la tarea.",
+      "options": [
+        "Jailbreak",
+        "Mínimo privilegio",
+        "Sandboxing"
+      ],
+      "answer": 1
+    },
+    {
+      "prompt": "Patrón de resultados con diferencias injustificadas entre personas o grupos.",
+      "options": [
+        "Sesgo",
+        "Inyección de instrucciones",
+        "Inyección indirecta"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Intento de desvío dentro de contenido que el sistema consulta.",
+      "options": [
+        "Inyección indirecta",
+        "Datos sensibles",
+        "Inyección de instrucciones"
+      ],
+      "answer": 0
+    }
+  ],
+  [
+    {
+      "prompt": "Señal digital de una actividad o evaluación completada.",
+      "options": [
+        "Proyecto integrador",
+        "Trayectoria profesional",
+        "Insignia"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Secuencia posible de aprendizaje y trabajo.",
+      "options": [
+        "Documentación",
+        "Línea de base",
+        "Trayectoria profesional"
+      ],
+      "answer": 2
+    },
+    {
+      "prompt": "Declaración respaldada por una fuente o prueba identificable.",
+      "options": [
+        "Afirmación verificable",
+        "Portafolio",
+        "Insignia"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Explicación adaptada a un público sobre un trabajo y sus resultados.",
+      "options": [
+        "Presentación",
+        "Documentación",
+        "Brecha de aprendizaje"
+      ],
+      "answer": 0
+    },
+    {
+      "prompt": "Constancia emitida según requisitos de una organización.",
+      "options": [
+        "Portafolio",
+        "Certificación",
+        "Proyecto integrador"
+      ],
+      "answer": 1
+    }
+  ]
+]

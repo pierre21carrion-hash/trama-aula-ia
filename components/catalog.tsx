@@ -15,13 +15,20 @@ import {
 } from "lucide-react";
 import { isDone, useCourse } from "./store";
 import type { Summary } from "@/lib/course";
+const available = (id: string, exams: Record<string, string>) =>
+  +id.split(".")[0] === 0 || exams[+id.split(".")[0] - 1] === "aprobado";
 const pad = (n: number) => String(n).padStart(2, "0");
 export function HomeHero({ mods }: { mods: Summary[] }) {
-  const { entries } = useCourse(),
+  const { entries, exams } = useCourse(),
     topics = mods.flatMap((m) => m.lessons),
     next =
-      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
-      topics.find((t) => !isDone(t.id, entries));
+      topics.find(
+        (t) =>
+          available(t.id, exams) &&
+          entries[t.id]?.seen &&
+          !isDone(t.id, entries),
+      ) ?? topics.find((t) => available(t.id, exams) && !isDone(t.id, entries));
+  const pending = mods.find((m) => exams[m.id] !== "aprobado");
   const begun = topics.some((t) => entries[t.id]?.seen);
   return (
     <section className="hero">
@@ -42,21 +49,29 @@ export function HomeHero({ mods }: { mods: Summary[] }) {
         <div className="actions">
           <Link
             className="button primary"
-            href={next ? "/leccion/" + next.id : "/progreso"}
+            href={
+              next
+                ? "/leccion/" + next.id
+                : pending
+                  ? "/modulo/" + pending.id + "#evaluacion"
+                  : "/progreso"
+            }
           >
             {begun
               ? next
                 ? "Continuar curso"
-                : "Ver mi progreso"
+                : pending
+                  ? "Ir a la evaluación"
+                  : "Ver mi progreso"
               : "Empezar el curso"}
             <ArrowRight size={18} />
           </Link>
           <Link className="textLink" href="/mapa">
-            Explorar el mapa <ArrowUpRight size={16} />
+            Mapa completo del curso <ArrowUpRight size={16} />
           </Link>
         </div>
       </div>
-      <div className="heroArt" aria-hidden="true">
+      <div className="heroArt">
         <i className="cross c1" />
         <i className="cross c2" />
         <i className="cross c3" />
@@ -64,7 +79,7 @@ export function HomeHero({ mods }: { mods: Summary[] }) {
         <div className="orbit" />
         <img
           src="/nudo.webp"
-          alt=""
+          alt="Lazo azul tridimensional que se entrecruza sobre una retícula."
           fetchPriority="high"
           width="920"
           height="920"
@@ -78,7 +93,7 @@ export function Facts() {
     <div className="facts">
       {[
         [Layers, "10 módulos", "De fundamentos a proyecto"],
-        [NotebookPen, "63 prácticas", "Una por cada lección"],
+        [NotebookPen, "63 prácticas en el curso", "Una por cada lección"],
         [Clock3, "A tu ritmo", "Avance guardado en tu navegador"],
       ].map(([Icon, title, sub]) => {
         const I = Icon as typeof Layers;
@@ -106,7 +121,7 @@ export function Cards({
   colors: string[];
   map?: boolean;
 }) {
-  const { entries } = useCourse();
+  const { entries, exams } = useCourse();
   return (
     <div className="cardGrid">
       {mods.map((m) => {
@@ -138,17 +153,21 @@ export function Cards({
                 <span>
                   <Clock3 size={14} />
                   {m.lessons.reduce((sum, t) => sum + t.minutes, 0)} min de
-                  práctica
+                  práctica por módulo
                 </span>
               </div>
               {(map || started) && (
                 <div className="cardStatus">
                   <span>
-                    {done === m.lessons.length
-                      ? "Completado"
-                      : started
-                        ? "En curso"
-                        : "Por empezar"}
+                    {m.id > 0 && exams[m.id - 1] !== "aprobado"
+                      ? "Bloqueado"
+                      : exams[m.id] === "aprobado"
+                        ? "Completado"
+                        : done === m.lessons.length
+                          ? "Evaluación pendiente"
+                          : started
+                            ? "En curso"
+                            : "Por empezar"}
                   </span>
                   <span>
                     {done}/{m.lessons.length}
@@ -207,7 +226,7 @@ export function ModuleList({ mod }: { mod: Summary }) {
   );
 }
 export function Progress({ mods }: { mods: Summary[] }) {
-  const { entries } = useCourse(),
+  const { entries, exams } = useCourse(),
     topics = mods.flatMap((m) => m.lessons),
     seen = topics.filter((t) => entries[t.id]?.seen),
     done = topics.filter((t) => isDone(t.id, entries)),
@@ -222,8 +241,12 @@ export function Progress({ mods }: { mods: Summary[] }) {
         isDone(t.id, entries),
     ),
     next =
-      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
-      topics.find((t) => !isDone(t.id, entries));
+      topics.find(
+        (t) =>
+          available(t.id, exams) &&
+          entries[t.id]?.seen &&
+          !isDone(t.id, entries),
+      ) ?? topics.find((t) => available(t.id, exams) && !isDone(t.id, entries));
   return (
     <>
       <PageTitle
@@ -253,6 +276,18 @@ export function Progress({ mods }: { mods: Summary[] }) {
             </strong>
           </div>
           <ArrowRight />
+        </Link>
+      )}
+      {!next && mods.some((m) => exams[m.id] !== "aprobado") && (
+        <Link
+          className="nextBox"
+          href={
+            "/modulo/" +
+            mods.find((m) => exams[m.id] !== "aprobado")!.id +
+            "#evaluacion"
+          }
+        >
+          Ir a la evaluación pendiente <ArrowRight />
         </Link>
       )}
       <h2>Mis respuestas</h2>

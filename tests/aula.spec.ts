@@ -5,6 +5,21 @@ import { phases } from "../content/project";
 import course from "../content/course.json";
 
 test.beforeEach(async ({ context }) => {
+  // The existing lesson interaction tests use a returning learner with prior exams passed.
+  await context.addInitScript(() => {
+    if (!sessionStorage.getItem("trama-test-initialized")) {
+      localStorage.setItem(
+        "trama:avance:2",
+        JSON.stringify({
+          entries: {},
+          exams: Object.fromEntries(
+            Array.from({ length: 10 }, (_, i) => [i, "aprobado"]),
+          ),
+        }),
+      );
+      sessionStorage.setItem("trama-test-initialized", "1");
+    }
+  });
   await context.route("**/*", (route) => {
     if (new URL(route.request().url()).hostname !== "127.0.0.1")
       throw Error("Solicitud externa al estudiar: " + route.request().url());
@@ -198,9 +213,10 @@ test("Seis fases, correcciones y exportación portable", async ({ page }) => {
 test("Datos dañados y revisión de versión", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
+    localStorage.removeItem("trama:avance:2");
     localStorage.setItem("trama:aula:1:1.1", "{");
     localStorage.setItem(
-      "trama:aula:1:1.2",
+      "trama:aula:1:0.2",
       JSON.stringify({
         revision: 0,
         seen: true,
@@ -213,7 +229,7 @@ test("Datos dañados y revisión de versión", async ({ page }) => {
       }),
     );
   });
-  await page.goto("/leccion/1.2#practica");
+  await page.goto("/leccion/0.2#practica");
   await expect(page.getByRole("status")).toContainText("dañada");
   await expect(page.locator("textarea").first()).toHaveValue("Borrador previo");
   await expect(page.locator("#rating0")).toHaveValue("-1");
@@ -262,7 +278,7 @@ test("La sesión conserva los campos si el navegador bloquea el guardado", async
       throw new DOMException("Sin espacio", "QuotaExceededError");
     };
   });
-  await page.goto("/leccion/1.1#practica");
+  await page.goto("/leccion/0.2#practica");
   const fields = page.locator("textarea");
   await fields.nth(0).fill("Primera idea");
   await fields.nth(1).fill("Versión más precisa");

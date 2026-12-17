@@ -1,3 +1,4 @@
+import { Exam } from "@/components/exam";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, Clock3 } from "lucide-react";
@@ -65,6 +66,7 @@ export default async function Page({
           </Link>
         </div>
       </section>
+      <Exam module={m.id} />
     </div>
   );
 }
