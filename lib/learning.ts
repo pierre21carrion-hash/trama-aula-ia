@@ -7,6 +7,7 @@ export const entrySchema = z
   .object({
     revision: z.number().int(),
     seen: z.boolean(),
+    read: z.boolean().optional(),
     done: z.boolean(),
     fields: z.array(z.string().max(12000)).max(32),
     picks: z.array(z.number().int()).max(24),
@@ -35,11 +36,7 @@ const examsSchema = z.record(
 );
 export const snapshotSchema = z
   .object({ entries: entriesSchema, exams: examsSchema })
-  .strict()
-  .refine(
-    (s) => Object.keys(s.exams).every((k) => unlocked(+k, s.exams)),
-    "Secuencia de evaluaciones inválida",
-  );
+  .strict();
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export const blank = (): Snapshot => ({ entries: {}, exams: {} });
 export const backupSchema = z
@@ -49,8 +46,6 @@ export const backupSchema = z
     avance: snapshotSchema,
   })
   .strict();
-export const unlocked = (m: number, exams: Record<string, string>): boolean =>
-  m === 0 || exams[m - 1] === "aprobado";
 export const phaseReady = (e: Entry | undefined, i: number) =>
   !!e &&
   phases[i].fields.every((_, j) => !!e.fields[j]?.trim()) &&
@@ -70,7 +65,7 @@ export function grade(s: Snapshot, m: number, answers: number[]) {
     )
   )
     throw Error("Responde las cinco preguntas.");
-  if (!unlocked(m, s.exams) || s.exams[m] === "aprobado")
+  if (s.exams[m] === "aprobado")
     throw Error("Evaluación no disponible.");
   if (!moduleIds(m).every((id) => isDone(id, s.entries)))
     throw Error("Revisa todas las prácticas del módulo.");
@@ -85,7 +80,6 @@ export function grade(s: Snapshot, m: number, answers: number[]) {
     for (const id of moduleIds(m))
       next.entries[id] = {
         ...next.entries[id],
-        seen: false,
         done: false,
         ratings: [],
       };

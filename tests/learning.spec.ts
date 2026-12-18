@@ -1,12 +1,5 @@
 import { test, expect } from "@playwright/test";
-import {
-  blank,
-  fresh,
-  grade,
-  moduleIds,
-  unlocked,
-  backupSchema,
-} from "../lib/learning";
+import { blank, fresh, grade, moduleIds, backupSchema } from "../lib/learning";
 import qs from "../content/exams.json";
 import { execFileSync } from "node:child_process";
 test("Tiempo y cobertura de prácticas", () => {
@@ -24,11 +17,12 @@ test("Tiempo y cobertura de prácticas", () => {
 });
 test("Dos intentos y nuevo ciclo con borradores y aprobados previos", () => {
   const s = blank();
-  s.exams[0] = "aprobado";
+  s.exams[5] = "aprobado";
   for (const id of moduleIds(1))
     s.entries[id] = {
       ...fresh(),
       seen: true,
+      read: true,
       done: true,
       fields: ["borrador"],
     };
@@ -36,13 +30,13 @@ test("Dos intentos y nuevo ciclo con borradores y aprobados previos", () => {
     correct = qs[1].map((q) => q.answer);
   const first = grade(s, 1, wrong).state;
   expect(first.exams[1]).toBe("segundo");
-  expect(unlocked(2, first.exams)).toBe(false);
   const reset = grade(first, 1, wrong).state;
-  expect(reset.exams).toEqual({ 0: "aprobado", 1: "repetir" });
+  expect(reset.exams).toEqual({ 5: "aprobado", 1: "repetir" });
   expect(
     moduleIds(1).every(
       (id) =>
-        !reset.entries[id].seen &&
+        reset.entries[id].seen &&
+        reset.entries[id].read &&
         !reset.entries[id].done &&
         reset.entries[id].fields[0] === "borrador",
     ),
@@ -50,7 +44,7 @@ test("Dos intentos y nuevo ciclo con borradores y aprobados previos", () => {
   expect(() => grade(reset, 1, correct)).toThrow();
   for (const id of moduleIds(1)) reset.entries[id].done = true;
   expect(grade(reset, 1, wrong).state.exams[1]).toBe("segundo");
-  expect(unlocked(2, grade(reset, 1, correct).state.exams)).toBe(true);
+  expect(grade(reset, 1, correct).state.exams[1]).toBe("aprobado");
 });
 test("Restaurar copia portable y rechazar una copia dañada", async ({
   page,
@@ -61,7 +55,7 @@ test("Restaurar copia portable y rechazar una copia dañada", async ({
     version: 1,
     avance: {
       entries: { "0.1": { ...fresh(), seen: true, fields: ["Mi borrador"] } },
-      exams: {},
+      exams: { 9: "aprobado" },
     },
   };
   const file = (value: unknown) => ({
@@ -87,14 +81,10 @@ test("Restaurar copia portable y rechazar una copia dañada", async ({
   await expect(page.getByText(/Archivo incompatible/)).toBeVisible();
   await expect(page.getByText("Mi borrador")).toBeVisible();
   await page.goto("/leccion/1.1");
-  await expect(
-    page.getByRole("heading", { name: "Módulo bloqueado" }),
-  ).toBeVisible();
+  await expect(page.locator("#objetivo")).toBeVisible();
 });
 
-test("Aprobar la evaluación abre el siguiente módulo tras recargar", async ({
-  page,
-}) => {
+test("La evaluación registra el aprobado del módulo", async ({ page }) => {
   const s = blank();
   for (const id of moduleIds(0))
     s.entries[id] = { ...fresh(), seen: true, done: true };

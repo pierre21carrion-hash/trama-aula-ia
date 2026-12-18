@@ -59,6 +59,8 @@ export const index = course.map((m) => ({
   lessons: m.lessons.map((t) => ({
     id: t.id,
     title: t.title,
+    description: t.objective,
+    keywords: t.terms,
     minutes: t.minutes,
   })),
 }));

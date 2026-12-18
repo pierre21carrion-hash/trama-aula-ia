@@ -33,6 +33,12 @@ test("La API verifica la sesión, la fila del titular y las reglas del módulo",
     }
     expect(endpoint.pathname).toBe("/rest/v1/trama_student_progress");
     expect(endpoint.searchParams.get("student_id")).toBe("eq." + user);
+    if (init?.method === "PATCH") {
+      const saved = JSON.parse(String(init.body));
+      expect(saved.state.entries["1.1"]).toEqual(fresh());
+      expect(saved.revision).toBe(4);
+      return Response.json([{ revision: 4 }]);
+    }
     lookups++;
     return Response.json([{ revision: 3, state }]);
   };
@@ -74,7 +80,7 @@ test("La API verifica la sesión, la fila del titular y las reglas del módulo",
           }),
         )
       ).status,
-    ).toBe(403);
+    ).toBe(200);
     expect(
       (
         await POST(

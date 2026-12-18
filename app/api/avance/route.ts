@@ -6,7 +6,6 @@ import {
   entriesSchema,
   grade,
   snapshotSchema,
-  unlocked,
   validId,
 } from "@/lib/learning";
 import { reviewed } from "@/lib/review";
@@ -73,9 +72,6 @@ async function handle(req: Request) {
       return fail(422, (e as Error).message);
     }
   } else if (c.type === "edit") {
-    const module = c.id.startsWith("fase-") ? 9 : Number(c.id.split(".")[0]);
-    if (!unlocked(module, state.exams))
-      return fail(403, "Primero aprueba el módulo anterior.");
     state.entries[c.id] = c.value;
     if (c.value.done && !reviewed(c.id, state.entries))
       return fail(422, "Revisa el entregable y la rúbrica.");
@@ -87,7 +83,6 @@ async function handle(req: Request) {
       const e = state.entries[id];
       if (state.exams[module] === "repetir") {
         e.done = false;
-        e.seen = false;
         e.ratings = [];
         if (id.startsWith("fase-")) e.checks = [];
       } else if (e.done && !reviewed(id, state.entries)) e.done = false;

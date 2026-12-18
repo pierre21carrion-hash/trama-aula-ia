@@ -16,8 +16,8 @@ export default function Home() {
             </div>
             <h2>Empieza por estos módulos</h2>
           </div>
-          <Link className="textLink" href="/mapa">
-            Ver los 10 módulos <ArrowRight size={16} />
+          <Link className="textLink" href="/biblioteca">
+            Ver los 10 módulos en Biblioteca <ArrowRight size={16} />
           </Link>
         </div>
         <Cards mods={index.slice(0, 3)} colors={colors} />

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, Clock3 } from "lucide-react";
 import { course, lessons } from "@/lib/course";
-import { Seen, Practice } from "@/components/practice";
+import { ReadingMark } from "@/components/reading-mark";
+import { Practice } from "@/components/practice";
+import { Visual } from "@/components/lesson-visual";
 import { Blocks } from "@/components/blocks";
 export const generateStaticParams = () => lessons.map((t) => ({ id: t.id }));
 export async function generateMetadata({
@@ -27,7 +29,6 @@ export default async function Page({
     next = lessons[ix + 1];
   return (
     <div className="wrap">
-      <Seen id={id} />
       <Link className="back" href={"/modulo/" + m.id}>
         <ArrowLeft size={15} /> Módulo {m.id} · {m.title}
       </Link>
@@ -37,6 +38,7 @@ export default async function Page({
             <BookOpen size={15} /> Lección {id}
           </div>
           <h1>{t.title}</h1>
+          <Visual id={id} />
           <div className="objective" id="objetivo">
             <strong>Objetivo de aprendizaje</strong>
             <p>{t.objective}</p>
@@ -54,7 +56,6 @@ export default async function Page({
             <summary>Errores comunes</summary>
             <Blocks data={t.errores} />
           </details>
-          <Practice lesson={t} key={id} />
           <section id="cierre">
             <h2>Comprueba lo aprendido</h2>
             {t.preguntas.map((b, i) => {
@@ -84,7 +85,7 @@ export default async function Page({
                   ))}
               </dl>
             </details>
-            <details>
+            <details id="fuentes">
               <summary>Fuentes y procedencia</summary>
               <p>
                 {m.doc} · Sección {id}, «{t.title}».
@@ -92,6 +93,7 @@ export default async function Page({
               <Blocks data={t.fuentes} />
             </details>
           </section>
+          <ReadingMark id={id} />
           <div className="pager">
             {prev && (
               <Link href={"/leccion/" + prev.id}>
@@ -115,6 +117,7 @@ export default async function Page({
               </Link>
             )}
           </div>
+          <Practice lesson={t} key={id} />
         </article>
         <aside className="contents">
           <span className="eyebrow">En esta lección</span>
@@ -122,8 +125,8 @@ export default async function Page({
             ["objetivo", "Objetivo"],
             ["explicacion", "Explicación"],
             ["ejemplo", "Ejemplo trabajado"],
-            ["practica", "Práctica"],
             ["cierre", "Comprobación"],
+            ["practica", "Práctica opcional"],
           ].map(([a, name]) => (
             <a key={a} href={"#" + a}>
               {name}

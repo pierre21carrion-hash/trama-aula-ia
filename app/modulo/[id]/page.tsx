@@ -16,8 +16,8 @@ export default async function Page({
   if (!m) notFound();
   return (
     <div className="wrap">
-      <Link className="back" href="/mapa">
-        <ArrowLeft size={15} /> Mapa del curso
+      <Link className="back" href="/biblioteca">
+        <ArrowLeft size={15} /> Volver a Biblioteca
       </Link>
       <section className="moduleHead" style={{ backgroundColor: colors[m.id] }}>
         <div>
@@ -37,6 +37,7 @@ export default async function Page({
       <div className="moduleBody">
         <section>
           <h2>Lecciones del módulo</h2>
+          <p>Orden sugerido. Elige el tema que quieras consultar.</p>
           <ModuleList mod={index[m.id]} />
         </section>
         <aside className="note">
@@ -47,6 +48,19 @@ export default async function Page({
               <li key={s}>{s}</li>
             ))}
           </ul>
+          <details>
+            <summary>Fuentes del módulo</summary>
+            <p>{m.doc}</p>
+            <ul>
+              {m.lessons.map((t) => (
+                <li key={t.id}>
+                  <Link href={"/leccion/" + t.id + "#fuentes"}>
+                    {t.id} · {t.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
         </aside>
       </div>
       <section id="repaso" className="review">

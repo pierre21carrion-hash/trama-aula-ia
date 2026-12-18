@@ -1,40 +1,9 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import questions from "@/content/exams.json";
-import { isDone, moduleIds, unlocked } from "@/lib/learning";
+import { isDone, moduleIds } from "@/lib/learning";
 import { useCourse } from "./store";
-export function Gate({ children }: { children: ReactNode }) {
-  const path = usePathname(),
-    { ready, exams } = useCourse();
-  const module =
-    path === "/proyecto"
-      ? 9
-      : Number(path.match(/^\/(?:modulo|leccion)\/(\d+)/)?.[1]);
-  if (!Number.isNaN(module)) {
-    if (!ready) return <div className="wrap">Cargando avance…</div>;
-    if (!unlocked(module, exams)) {
-      const first = questions.findIndex((_, m) => exams[m] !== "aprobado");
-      return (
-        <div className="wrap pageTitle">
-          <h1>Módulo bloqueado</h1>
-          <p>
-            Para abrir el módulo {module}, aprueba las evaluaciones anteriores.
-            Tus borradores siguen guardados.
-          </p>
-          <Link
-            href={"/modulo/" + first + "#evaluacion"}
-            className="button primary"
-          >
-            Continuar en el módulo {first}
-          </Link>
-        </div>
-      );
-    }
-  }
-  return children;
-}
 export function Exam({ module }: { module: number }) {
   const { entries, exams, examine } = useCourse(),
     [answers, set] = useState<number[]>([]),
@@ -44,6 +13,7 @@ export function Exam({ module }: { module: number }) {
     status = exams[module];
   return (
     <section className="practice" id="evaluacion">
+      <span className="eyebrow">Actividad opcional</span>
       <h2>Evaluación del módulo</h2>
       <p>
         Cinco preguntas sobre los conceptos del módulo. Apruebas con cuatro

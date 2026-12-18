@@ -15,19 +15,13 @@ import {
 } from "lucide-react";
 import { isDone, useCourse } from "./store";
 import type { Summary } from "@/lib/course";
-const available = (id: string, exams: Record<string, string>) =>
-  +id.split(".")[0] === 0 || exams[+id.split(".")[0] - 1] === "aprobado";
 const pad = (n: number) => String(n).padStart(2, "0");
 export function HomeHero({ mods }: { mods: Summary[] }) {
   const { entries, exams } = useCourse(),
     topics = mods.flatMap((m) => m.lessons),
     next =
-      topics.find(
-        (t) =>
-          available(t.id, exams) &&
-          entries[t.id]?.seen &&
-          !isDone(t.id, entries),
-      ) ?? topics.find((t) => available(t.id, exams) && !isDone(t.id, entries));
+      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
+      topics.find((t) => !isDone(t.id, entries));
   const pending = mods.find((m) => exams[m.id] !== "aprobado");
   const begun = topics.some((t) => entries[t.id]?.seen);
   return (
@@ -115,67 +109,76 @@ export function Facts() {
 export function Cards({
   mods,
   colors,
-  map = false,
+  showReading = false,
+  matches,
 }: {
   mods: Summary[];
   colors: string[];
-  map?: boolean;
+  showReading?: boolean;
+  matches?: Record<number, Summary["lessons"]>;
 }) {
-  const { entries, exams } = useCourse();
+  const { entries } = useCourse();
   return (
     <div className="cardGrid">
       {mods.map((m) => {
-        const done = m.lessons.filter((t) => isDone(t.id, entries)).length,
-          started = m.lessons.some((t) => entries[t.id]?.seen);
+        const read = m.lessons.filter((t) => entries[t.id]?.read).length;
+        const started = read > 0 || m.lessons.some((t) => entries[t.id]?.seen);
         return (
-          <Link key={m.id} className="moduleCard" href={"/modulo/" + m.id}>
-            <div className="cover" style={{ backgroundColor: colors[m.id] }}>
-              <span className="moduleLabel">Módulo {pad(m.id)}</span>
-              <img
-                src={"/forma-" + m.id + ".webp"}
-                alt=""
-                width={620}
-                height={620}
-                loading="lazy"
-              />
-              <span className="coverArrow">
-                <ArrowUpRight size={17} />
-              </span>
-            </div>
-            <div className="cardCopy">
-              <h3>{m.title}</h3>
-              <p>{m.description}</p>
-              <div className="cardMeta">
-                <span>
-                  <BookOpen size={14} />
-                  {m.lessons.length} lecciones
-                </span>
-                <span>
-                  <Clock3 size={14} />
-                  {m.lessons.reduce((sum, t) => sum + t.minutes, 0)} min de
-                  práctica por módulo
+          <div key={m.id}>
+            <Link className="moduleCard" href={"/modulo/" + m.id}>
+              <div className="cover" style={{ backgroundColor: colors[m.id] }}>
+                <span className="moduleLabel">Módulo {pad(m.id)}</span>
+                <img
+                  src={"/forma-" + m.id + ".webp"}
+                  alt=""
+                  width={620}
+                  height={620}
+                  loading="lazy"
+                />
+                <span className="coverArrow">
+                  <ArrowUpRight size={17} />
                 </span>
               </div>
-              {(map || started) && (
-                <div className="cardStatus">
+              <div className="cardCopy">
+                <h3>{m.title}</h3>
+                <p>{m.description}</p>
+                <div className="cardMeta">
                   <span>
-                    {m.id > 0 && exams[m.id - 1] !== "aprobado"
-                      ? "Bloqueado"
-                      : exams[m.id] === "aprobado"
-                        ? "Completado"
-                        : done === m.lessons.length
-                          ? "Evaluación pendiente"
-                          : started
-                            ? "En curso"
-                            : "Por empezar"}
+                    <BookOpen size={14} />
+                    {m.lessons.length} lecciones
                   </span>
                   <span>
-                    {done}/{m.lessons.length}
+                    <Clock3 size={14} />
+                    {m.lessons.reduce((sum, t) => sum + t.minutes, 0)} min de
+                    práctica por módulo
                   </span>
                 </div>
-              )}
-            </div>
-          </Link>
+                {(showReading || started) && (
+                  <div className="cardStatus">
+                    <span>
+                      {read === m.lessons.length
+                        ? "Leído"
+                        : started
+                          ? "En lectura"
+                          : "Sin leer"}
+                    </span>
+                    <span>Abrir módulo →</span>
+                  </div>
+                )}
+              </div>
+            </Link>
+            {!!matches?.[m.id]?.length && (
+              <ul className="matchingTopics">
+                {matches[m.id].map((t) => (
+                  <li key={t.id}>
+                    <Link href={"/leccion/" + t.id}>
+                      {t.id} · {t.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         );
       })}
     </div>
@@ -210,12 +213,13 @@ export function ModuleList({ mod }: { mod: Summary }) {
           <span className="id">{t.id}</span>
           <div>
             <strong>{t.title}</strong>
+            <p className="topicDescription">{t.description}</p>
             <small>
-              {isDone(t.id, entries)
-                ? "Práctica revisada"
+              {entries[t.id]?.read
+                ? "Leído"
                 : entries[t.id]?.seen
-                  ? "Vista · práctica pendiente"
-                  : "Por empezar"}{" "}
+                  ? "En lectura"
+                  : "Sin leer"}{" "}
               · {t.minutes} min de práctica
             </small>
           </div>
@@ -241,12 +245,8 @@ export function Progress({ mods }: { mods: Summary[] }) {
         isDone(t.id, entries),
     ),
     next =
-      topics.find(
-        (t) =>
-          available(t.id, exams) &&
-          entries[t.id]?.seen &&
-          !isDone(t.id, entries),
-      ) ?? topics.find((t) => available(t.id, exams) && !isDone(t.id, entries));
+      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
+      topics.find((t) => !isDone(t.id, entries));
   return (
     <>
       <PageTitle

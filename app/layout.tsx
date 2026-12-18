@@ -1,4 +1,3 @@
-import { Gate } from "@/components/exam";
 import type { Metadata } from "next";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
@@ -24,7 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <Provider>
           <Header />
           <main id="principal" tabIndex={-1}>
-            <Gate>{children}</Gate>
+            {children}
           </main>
           <footer>
             <Brand />

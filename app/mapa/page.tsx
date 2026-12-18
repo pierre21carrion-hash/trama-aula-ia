@@ -7,9 +7,9 @@ export default function Map() {
       <PageTitle
         section="Ruta de aprendizaje"
         title="Mapa del curso"
-        desc="Diez módulos en orden, desde tu primera pregunta sobre IA hasta un proyecto propio. Los tiempos corresponden a las actividades de los documentos."
+        desc="Diez módulos en orden sugerido, desde tu primera pregunta sobre IA hasta un proyecto propio. Los tiempos corresponden a las actividades de los documentos."
       />
-      <Cards mods={index} colors={colors} map />
+      <Cards mods={index} colors={colors} showReading />
     </div>
   );
 }

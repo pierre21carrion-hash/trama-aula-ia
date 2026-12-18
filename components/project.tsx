@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Download, FileText } from "lucide-react";
 import { phases } from "@/content/project";
@@ -12,10 +12,17 @@ import {
   type Entry,
 } from "./store";
 import { PageTitle } from "./catalog";
-export function Project() {
+export function Project({
+  minutes,
+  objective,
+}: {
+  minutes: number;
+  objective: string;
+}) {
   const { ready, entries, update, warning } = useCourse(),
     [tab, open] = useState(0),
     [msg, message] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
   const complete = phases.filter((_, i) =>
       phaseReady(entries["fase-" + i], i),
     ).length,
@@ -23,9 +30,12 @@ export function Project() {
   const p = phases[tab],
     e = entries["fase-" + tab] ?? fresh(),
     done = isDone("9.1", entries);
+  const missingEvidence =
+    p?.fields.filter((_, i) => !e.fields[i]?.trim()) ?? [];
+  const pendingChecks = p?.checks.filter((_, i) => !e.checks[i]) ?? [];
   function edit(change: (v: Entry) => Entry) {
     update("fase-" + tab, change);
-    update("9.1", (v) => ({ ...v, seen: true, done: false }));
+    update("9.1", (v) => ({ ...v, done: false }));
     message("");
   }
   function exportProject() {
@@ -61,8 +71,10 @@ export function Project() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function go(i: number) {
+    if (i === tab) return;
     open(i);
     message("");
+    requestAnimationFrame(() => heading.current?.focus());
   }
   return (
     <>
@@ -71,6 +83,9 @@ export function Project() {
         title="Mi proyecto final"
         desc="Construye un proyecto pequeño en seis fases. Guarda decisiones, reúne evidencias y revisa si está listo para una prueba limitada."
       />
+      <p className="objective">
+        <strong>{minutes} min estimados.</strong> {objective}
+      </p>
       <div className="projectGrid">
         <aside className="phaseNav">
           <strong>{complete} de 6 fases revisadas</strong>
@@ -81,14 +96,14 @@ export function Project() {
               aria-current={tab === i ? "step" : undefined}
               onClick={() => go(i)}
             >
-              <span>
-                {phaseReady(entries["fase-" + i], i) ? (
-                  <Check size={15} />
-                ) : (
-                  String(i + 1).padStart(2, "0")
-                )}
-              </span>
+              <span>{String(i + 1).padStart(2, "0")}</span>
               {s.name}
+              {phaseReady(entries["fase-" + i], i) && (
+                <>
+                  <Check size={15} aria-hidden="true" />
+                  <span className="sr">, revisada</span>
+                </>
+              )}
             </button>
           ))}
           <button
@@ -102,7 +117,9 @@ export function Project() {
           {final ? (
             <>
               <span className="eyebrow">Entrega del proyecto</span>
-              <h2>Síntesis y exportación</h2>
+              <h2 className="phaseStepHeading" tabIndex={-1} ref={heading}>
+                Síntesis y exportación
+              </h2>
               <p>
                 {done
                   ? "Has registrado tu revisión personal."
@@ -141,7 +158,7 @@ export function Project() {
                   className="button secondary"
                   disabled={!ready || complete !== 6 || done}
                   onClick={() =>
-                    update("9.1", (v) => ({ ...v, done: true, seen: true }))
+                    update("9.1", (v) => ({ ...v, done: true }))
                   }
                 >
                   {done ? "Revisión registrada" : "Registrar revisión final"}
@@ -153,7 +170,9 @@ export function Project() {
               <span className="eyebrow">
                 Fase {String(tab + 1).padStart(2, "0")} / 06
               </span>
-              <h2>{p.name}</h2>
+              <h2 className="phaseStepHeading" tabIndex={-1} ref={heading}>
+                {p.name}
+              </h2>
               <div className="objective">
                 <strong>Ejemplo de trabajo</strong>
                 <p>{p.hint}</p>
@@ -170,6 +189,14 @@ export function Project() {
                     ))}
                   </div>
                 ))}
+              </details>
+              <details>
+                <summary>Ver pista</summary>
+                <p>
+                  Usa la primera evidencia como punto de partida. Revisa si lo
+                  que escribiste serviría para justificar este criterio:{" "}
+                  {p.checks[0]}
+                </p>
               </details>
               <fieldset className="formSet" disabled={!ready}>
                 <legend className="sr">Evidencias de {p.name}</legend>
@@ -208,6 +235,24 @@ export function Project() {
                     {c}
                   </label>
                 ))}
+                <p
+                  aria-live="polite"
+                  className={phaseReady(e, tab) ? "good" : "stepFeedback"}
+                >
+                  {phaseReady(e, tab)
+                    ? "Registraste toda la evidencia de «" +
+                      p.name +
+                      "» y revisaste sus criterios. Puedes continuar."
+                    : p.fields.length -
+                      missingEvidence.length +
+                      " de " +
+                      p.fields.length +
+                      " evidencias escritas · " +
+                      (p.checks.length - pendingChecks.length) +
+                      " de " +
+                      p.checks.length +
+                      " criterios revisados."}
+                </p>
                 <div className="actions">
                   <button
                     className="button primary"
@@ -215,7 +260,18 @@ export function Project() {
                       if (phaseReady(e, tab)) go(tab + 1);
                       else
                         message(
-                          "Completa cada evidencia y revisa ambos criterios. También puedes cambiar de fase desde el índice.",
+                          [
+                            missingEvidence.length
+                              ? "Falta completar: " +
+                                missingEvidence.join(" · ") +
+                                "."
+                              : "",
+                            pendingChecks.length
+                              ? "Falta revisar: " + pendingChecks.join(" · ")
+                              : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" "),
                         );
                     }}
                   >
