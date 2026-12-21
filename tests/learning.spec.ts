@@ -79,26 +79,23 @@ test("Restaurar copia portable y rechazar una copia dañada", async ({
     file({ ...data, avance: { entries: { xxx: {} }, exams: {} } }),
   );
   await expect(page.getByText(/Archivo incompatible/)).toBeVisible();
-  await expect(page.getByText("Mi borrador")).toBeVisible();
+  await expect(page.getByText(/Respuestas anteriores guardadas/)).toBeVisible();
   await page.goto("/leccion/1.1");
   await expect(page.locator("#objetivo")).toBeVisible();
 });
 
-test("La evaluación registra el aprobado del módulo", async ({ page }) => {
+test("Evaluación antigua se conserva sin mostrar examen en biblioteca", async ({ page }) => {
   const s = blank();
   for (const id of moduleIds(0))
     s.entries[id] = { ...fresh(), seen: true, done: true };
+  s.exams = { 0: "aprobado" };
   await page.goto("/");
   await page.evaluate(
     (state) => localStorage.setItem("trama:avance:2", JSON.stringify(state)),
     s,
   );
-  await page.goto("/modulo/0#evaluacion");
-  const exam = page.locator("#evaluacion");
-  for (const [i, q] of qs[0].entries())
-    await exam.locator("select").nth(i).selectOption(String(q.answer));
-  await exam.getByRole("button", { name: "Enviar intento" }).click();
-  await expect(exam.getByText("Evaluación aprobada.")).toBeVisible();
-  await page.goto("/leccion/1.1");
-  await expect(page.locator("#objetivo")).toBeVisible();
+  await page.goto("/modulo/0");
+  await expect(page.locator("#evaluacion")).toHaveCount(0);
+  await page.goto("/progreso");
+  await expect(page.getByText(/evaluaciones aprobadas \(1\)/)).toBeVisible();
 });

@@ -13,6 +13,11 @@ test("La biblioteca permite buscar por título y término y combinar filtros", a
     course.length,
   );
   await expect(page.getByText(/bloqueado|🔒/i)).toHaveCount(0);
+  await expect(page.getByText(/min de práctica/)).toHaveCount(0);
+  await expect(page.getByText(/Solo información/).first()).toBeVisible();
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Ruta" }),
+  ).toBeVisible();
   await search.fill("TRAYECTORIAS PROFESIONALES");
   await expect(
     page.getByRole("link", { name: /9.3 · Trayectorias/ }),
@@ -73,7 +78,7 @@ test("Acceso directo y lectura independiente con un cuaderno nuevo en teléfono"
     "Leído",
   );
   await page.goto("/progreso");
-  await expect(page.locator(".stats > div").nth(1)).toContainText("0");
+  await expect(page.locator(".stats > div").nth(1)).toContainText("1Lecciones leídas");
   await page.goto("/biblioteca");
   await expect(page.locator('a[href="/modulo/9"]')).toContainText("En lectura");
   await expect(page.locator(".moduleCard")).toHaveCount(course.length);

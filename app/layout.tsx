@@ -9,12 +9,29 @@ import "./style.css";
 import { Provider } from "@/components/store";
 import { Brand, Header } from "@/components/chrome";
 export const metadata: Metadata = {
+  metadataBase: new URL("https://trama-aula-ia.vercel.app"),
   title: {
     default: "Trama · Aula de inteligencia artificial",
     template: "%s · Trama",
   },
   description:
-    "Curso práctico de inteligencia artificial en español. Aprende desde cero y construye tu proyecto.",
+    "Ruta guiada y biblioteca libre para aprender inteligencia artificial en español, desde cero y haciendo.",
+  openGraph: {
+    title: "Trama · Aula de inteligencia artificial",
+    description:
+      "Aprende inteligencia artificial haciendo: ruta guiada con Nudo y biblioteca libre.",
+    url: "/",
+    siteName: "Trama",
+    locale: "es_ES",
+    type: "website",
+    images: [{ url: "/nudo.webp", alt: "Nudo, guía de Trama" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Trama · Aula de inteligencia artificial",
+    description: "Ruta guiada y biblioteca libre para aprender IA desde cero.",
+    images: ["/nudo.webp"],
+  },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

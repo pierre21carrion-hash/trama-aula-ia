@@ -66,3 +66,21 @@ npx playwright test tests/ruta.spec.ts tests/biblioteca.spec.ts
 2. Si aprueba, abrir unidades 2–5 con el mismo motor y sistema visual.
 3. Recién después decidir integración a `main` y despliegue en Vercel.
 4. Activar Supabase solo con proyecto, migración y variables confirmadas.
+
+## Preview Unidad 1 e integración Biblioteca/Ruta (2026-12-20)
+
+- Alcance elegido por Pierre: preview con solo la Unidad 1 abierta;
+  unidades 2–5 como horizonte «Próximamente».
+- Menú superior: Inicio · Ruta · Biblioteca · Mi progreso. Glosario se
+  consulta desde Biblioteca. `/mapa` redirige a `/biblioteca` y
+  `/proyecto` a la herramienta de `/ruta`.
+- Biblioteca = solo información: se retiró la presentación de prácticas
+  por lección, exámenes por módulo, preguntas de comprobación y minutos
+  de práctica. Quedan módulos, temas, explicación, ejemplo, errores,
+  glosario, fuentes, imágenes y búsqueda.
+- Ruta = actividades, repaso, herramienta y «Mi avance en la ruta».
+  Enlaces cruzados lectura ↔ actividad.
+- Datos anteriores de prácticas/exámenes no se borran: quedan en el
+  navegador, se cuentan como archivo en `/progreso` y viajan en la copia
+  de avance. No se mezclan con el avance de la ruta.
+- SEO básico: metadatos sociales, canonical de `/ruta`, sitemap y robots.

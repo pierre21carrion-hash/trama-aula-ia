@@ -104,47 +104,13 @@ test("La secuencia avanza sola y el tokenizador responde al escribir", async ({
   ).toBe("Hola ☕");
 });
 
-test("La práctica guía, responde al alumno y recupera su revisión anterior", async ({
-  page,
-}) => {
-  await page.goto("/leccion/0.2#practica");
-  const practice = page.locator("#practica");
-  const hint = practice.getByText("Ver pista");
-  await expect(practice.getByText(/Para qué sirve/)).toBeVisible();
-  await expect(practice.getByText(/Taller · \d+ min/)).toBeVisible();
+test("La lección ya no incrusta práctica; enlaza a la ruta", async ({ page }) => {
+  await page.goto("/leccion/0.2");
+  await expect(page.locator("#practica")).toHaveCount(0);
   await expect(
-    practice.getByRole("link", { name: "Ver el ejemplo trabajado" }),
-  ).toHaveAttribute("href", "#ejemplo");
-  await expect(practice.getByText(practiceHints["0.2"])).toBeHidden();
-  await hint.focus();
-  await page.keyboard.press("Enter");
-  await expect(practice.getByText(practiceHints["0.2"])).toBeVisible();
-  await expect(practice.getByRole("progressbar")).toHaveAttribute("value", "0");
-
-  const fields = practice.getByRole("textbox");
-  await fields.first().fill("Mi primer borrador");
-  await expect(
-    practice.getByText(
-      "Falta trabajar en Inicios modificados y nuevas continuaciones",
-      { exact: false },
-    ),
-  ).toBeVisible();
-  for (const field of (await fields.all()).slice(1))
-    await field.fill("Mi continuación");
-  await expect(practice.getByRole("progressbar")).toHaveAttribute("value", "1");
-  await expect(
-    practice.getByText(/Ya escribiste en todos los campos/),
-  ).toBeVisible();
-  for (const select of await practice.getByRole("combobox").all())
-    await select.selectOption("1");
-  await expect(practice.getByText(/Para fortalecer/).first()).toBeVisible();
-  await practice.getByRole("button", { name: "Registrar mi revisión" }).click();
-  await expect(practice.getByRole("progressbar")).toHaveAttribute("value", "2");
-  await page.reload();
-  await expect(fields.first()).toHaveValue("Mi primer borrador");
-  await expect(practice.getByRole("progressbar")).toHaveAttribute("value", "2");
+    page.getByRole("link", { name: /Practicar esto en la ruta/ }),
+  ).toHaveAttribute("href", "/ruta?t=T1.2");
 });
-
 test("Arrastrar una tarjeta y tocar el SVG conserva el cuaderno", async ({
   page,
 }) => {

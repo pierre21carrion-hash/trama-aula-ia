@@ -1,7 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
-import { practices } from "../content/practices";
-import { phases } from "../content/project";
 import course from "../content/course.json";
 
 test.beforeEach(async ({ context }) => {
@@ -35,7 +32,7 @@ for (const mobile of [false, true]) {
         await page.getByRole("button", { name: "Abrir menú" }).click();
       await page
         .getByRole("navigation")
-        .getByRole("link", { name: "Mapa del curso" })
+        .getByRole("link", { name: "Biblioteca" })
         .click();
       await expect(page.locator(".moduleCard")).toHaveCount(10);
       await overflow(page);
@@ -46,27 +43,17 @@ for (const mobile of [false, true]) {
         "Distinguir los cuatro conceptos",
       );
       await overflow(page);
-      await page.getByLabel("Alarma programada a las siete").selectOption("3");
-      await expect(page.getByRole("status")).toContainText(
-        "Revisa tu elección",
-      );
-      await page.getByLabel("Alarma programada a las siete").selectOption("0");
-      await page
-        .locator("textarea")
-        .first()
-        .fill("La alarma utiliza una condición fija.");
+      await expect(page.locator("#practica")).toHaveCount(0);
+      await page.getByRole("button", { name: "Marcar como leído" }).click();
       await page.reload();
-      await expect(page.locator("textarea").first()).toHaveValue(
-        "La alarma utiliza una condición fija.",
-      );
+      await expect(
+        page.getByRole("button", { name: "Marcado como leído" }),
+      ).toBeVisible();
       await page
         .getByRole("link", { name: "Mi progreso", exact: true })
         .first()
         .click();
       await expect(page.locator(".stats>div").first()).toContainText("1");
-      await expect(
-        page.getByText("La alarma utiliza una condición fija."),
-      ).toBeVisible();
       await page.goto("/modulo/0#repaso");
       await page.getByRole("link", { name: "Repasar términos" }).click();
       await expect(page.getByRole("combobox")).toHaveValue("0");
@@ -78,122 +65,37 @@ for (const mobile of [false, true]) {
       await page.getByRole("searchbox").fill("zzzqqq");
       await expect(page.getByText(/No se encontraron términos/)).toBeVisible();
       await page.goto("/proyecto");
+      await expect(page).toHaveURL(/\/ruta\?vista=herramienta/);
       await overflow(page);
-      await page
-        .getByRole("button", { name: "Síntesis y exportación" })
-        .click();
-      await expect(
-        page.getByRole("button", { name: "Registrar revisión final" }),
-      ).toBeDisabled();
       expect(errors).toEqual([]);
     },
   );
 }
 
 for (const m of course) {
-  test("Prácticas del módulo " + m.id, async ({ page }) => {
+  test("Biblioteca solo información del módulo " + m.id, async ({ page }) => {
     if (m.id % 2 === 1) await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/modulo/" + m.id);
+    await expect(page.locator("#evaluacion")).toHaveCount(0);
+    await expect(page.getByText(/min de práctica/)).toHaveCount(0);
     for (const t of m.lessons) {
-      const response = await page.goto("/leccion/" + t.id + "#practica");
+      const response = await page.goto("/leccion/" + t.id);
       expect(response?.status()).toBe(200);
       await expect(page.locator("h1")).toHaveText(t.title);
       await expect(page.locator("#objetivo")).toContainText(t.objective);
-      if (t.id === "9.1") {
-        await expect(
-          page.getByRole("link", { name: "Abrir mi proyecto" }),
-        ).toHaveAttribute("href", "/proyecto");
-        continue;
-      }
-      const studio = practices[t.id],
-        practice = page.locator("#practica");
-      await practice
-        .getByRole("button", { name: "Registrar mi revisión" })
-        .click();
+      await expect(page.locator("#practica")).toHaveCount(0);
       await expect(
-        practice.getByText(/Completa los campos del entregable/),
-      ).toBeVisible();
-      if (t.id === "2.1") {
-        await practice.getByRole("checkbox").nth(0).check();
-        await practice.getByRole("checkbox").nth(2).check();
-      }
-      for (const [i, q] of (studio.choices ?? []).entries())
-        await page.locator("#pick" + i).selectOption(String(q.correct));
-      if (studio.order) {
-        for (let j = 1; j < studio.order.length; j++)
-          await page
-            .getByRole("button", {
-              name: "Subir: " + studio.order[0],
-              exact: true,
-            })
-            .click();
-      }
-      const fields = practice.locator("textarea");
-      await expect(fields).toHaveCount(studio.fields.length);
-      for (const [i, label] of studio.fields.entries())
-        await fields.nth(i).fill("Prueba de persistencia · " + label);
-      for (const select of await practice.locator("select[id^=rating]").all())
-        await select.selectOption("1");
-      await practice
-        .getByRole("button", { name: "Registrar mi revisión" })
-        .click();
-      await expect(
-        practice.getByRole("button", { name: "Práctica revisada" }),
-      ).toBeVisible();
-      await page.reload();
-      await expect(fields.first()).toHaveValue(
-        "Prueba de persistencia · " + studio.fields[0],
-      );
-      await expect(
-        practice.getByRole("button", { name: "Práctica revisada" }),
+        page.getByRole("link", { name: /Practicar esto en la ruta/ }),
       ).toBeVisible();
       await overflow(page);
     }
   });
 }
-test("Seis fases, correcciones y exportación portable", async ({ page }) => {
+test("Proyecto antiguo redirige a la herramienta de la ruta", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/proyecto");
-  for (const [i, phase] of phases.entries()) {
-    for (const [j, label] of phase.fields.entries())
-      await page
-        .locator(".phasePanel textarea")
-        .nth(j)
-        .fill("Evidencia ficticia para " + label);
-    for (const box of await page
-      .locator(".phasePanel input[type=checkbox]")
-      .all())
-      await box.check();
-    await page
-      .getByRole("button", {
-        name: i === 5 ? "Ver la síntesis" : "Siguiente fase",
-      })
-      .click();
-  }
-  await page.getByRole("button", { name: "Registrar revisión final" }).click();
-  await expect(
-    page.getByRole("button", { name: "Revisión registrada" }),
-  ).toBeDisabled();
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar JSON" }).click();
-  const path = await (await download).path();
-  const exported = JSON.parse(await readFile(path!, "utf8"));
-  expect(exported.fases).toHaveLength(6);
-  expect(exported.estado).toBe("Revisión personal registrada");
-  expect(exported.fases[3].entregables).toHaveLength(6);
-  await page.reload();
-  await expect(page.locator("textarea").first()).toHaveValue(
-    /Evidencia ficticia/,
-  );
-  await page.locator("textarea").first().fill("Cambió el usuario previsto");
-  await page.getByRole("button", { name: "Síntesis y exportación" }).click();
-  await expect(
-    page.getByRole("button", { name: "Registrar revisión final" }),
-  ).toBeDisabled();
-  await expect(page.getByText("Cambió el usuario previsto")).toBeVisible();
-  await page.goto("/progreso");
-  await expect(page.locator(".stats>div").nth(1)).toHaveText(
-    "0Prácticas revisadas",
-  );
+  await expect(page).toHaveURL(/\/ruta\?vista=herramienta/);
+  await expect(page.getByRole("heading", { name: /Pieza 1/ })).toBeVisible();
 });
 test("Datos dañados y revisión de versión", async ({ page }) => {
   await page.addInitScript(() => {
@@ -212,10 +114,9 @@ test("Datos dañados y revisión de versión", async ({ page }) => {
       }),
     );
   });
-  await page.goto("/leccion/0.2#practica");
+  await page.goto("/leccion/0.2");
   await expect(page.getByRole("status")).toContainText("dañada");
-  await expect(page.locator("textarea").first()).toHaveValue("Borrador previo");
-  await expect(page.locator("#rating0")).toHaveValue("-1");
+  await expect(page.locator("#practica")).toHaveCount(0);
   expect(
     await page.evaluate(() =>
       Object.keys(localStorage).some((k) => k.startsWith("trama:respaldo:")),
@@ -223,21 +124,33 @@ test("Datos dañados y revisión de versión", async ({ page }) => {
   ).toBe(true);
 });
 
-test("Comparar etiquetas y conservar la evidencia A/B", async ({ page }) => {
-  await page.goto("/leccion/6.6#practica");
-  await page.getByText("Comparador de cinco casos ficticios").click();
-  await page.getByLabel("Caso 1, salida A").selectOption("0");
-  await page.getByLabel("Caso 1, salida B").selectOption("1");
-  await expect(
-    page.getByText(/Regresión en «¿Dónde está mi paquete/),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Añadir comparación a mi respuesta" })
-    .click();
-  await page.reload();
-  await expect(page.getByLabel("Tabla A/B, aciertos y fallos")).toHaveValue(
-    /A: Entrega \| B: Pago/,
-  );
+test("Datos anteriores se conservan fuera de la biblioteca", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "trama:avance:2",
+      JSON.stringify({
+        entries: {
+          "0.2": {
+            revision: 1,
+            seen: true,
+            read: true,
+            done: true,
+            fields: ["Respuesta anterior"],
+            picks: [],
+            order: [],
+            ratings: [],
+            checks: [],
+          },
+        },
+        exams: { 0: "aprobado" },
+      }),
+    );
+  });
+  await page.goto("/leccion/0.2");
+  await expect(page.locator("#practica")).toHaveCount(0);
+  await page.goto("/progreso");
+  await expect(page.getByText(/Respuestas anteriores guardadas/)).toBeVisible();
+  await expect(page.getByText(/evaluaciones aprobadas \(1\)/)).toBeVisible();
 });
 test("Navegación con teclado", async ({ page }) => {
   await page.goto("/");
@@ -247,26 +160,14 @@ test("Navegación con teclado", async ({ page }) => {
   await expect(page.locator("#principal")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("link", { name: "Empezar el curso" }),
+    page.getByRole("link", { name: "Empezar la ruta con Nudo" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/leccion\/0.1$/);
+  await expect(page).toHaveURL(/\/ruta$/);
 });
 
-test("La sesión conserva los campos si el navegador bloquea el guardado", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    Storage.prototype.setItem = function () {
-      throw new DOMException("Sin espacio", "QuotaExceededError");
-    };
-  });
-  await page.goto("/leccion/0.2#practica");
-  const fields = page.locator("textarea");
-  await fields.nth(0).fill("Primera idea");
-  await fields.nth(1).fill("Versión más precisa");
-  await expect(fields.first()).toHaveValue("Primera idea");
-  await expect(
-    page.getByText(/No se pudo guardar el último cambio/),
-  ).toBeVisible();
+test("Mapa antiguo redirige a Biblioteca", async ({ page }) => {
+  await page.goto("/mapa");
+  await expect(page).toHaveURL(/\/biblioteca$/);
+  await expect(page.getByRole("heading", { name: "Biblioteca" })).toBeVisible();
 });

@@ -1,8 +1,7 @@
-import { Exam } from "@/components/exam";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Clock3 } from "lucide-react";
-import { index, course, colors, duration } from "@/lib/course";
+import { ArrowLeft, ArrowRight, BookOpen, Route } from "lucide-react";
+import { index, course, colors } from "@/lib/course";
 import { ModuleList } from "@/components/catalog";
 export const generateStaticParams = () =>
   course.map((m) => ({ id: String(m.id) }));
@@ -28,8 +27,7 @@ export default async function Page({
           <p>{m.intro[0]}</p>
           <div className="inlineMeta">
             <BookOpen size={16} />
-            {m.lessons.length} lecciones <Clock3 size={16} />
-            {duration(m.lessons.reduce((a, t) => a + t.minutes, 0))} de práctica
+            {m.lessons.length} lecciones · Solo información
           </div>
         </div>
         <img src={"/forma-" + m.id + ".webp"} alt="" width="620" height="620" />
@@ -71,16 +69,16 @@ export default async function Page({
           <Link href={"/glosario?modulo=" + id} className="textLink">
             Repasar términos <ArrowRight size={16} />
           </Link>
-          <Link
-            href={m.id < 9 ? "/modulo/" + (m.id + 1) : "/proyecto"}
-            className="textLink"
-          >
-            {m.id < 9 ? "Siguiente módulo" : "Abrir proyecto final"}{" "}
-            <ArrowRight size={16} />
+          {m.id < 9 && (
+            <Link href={"/modulo/" + (m.id + 1)} className="textLink">
+              Siguiente módulo <ArrowRight size={16} />
+            </Link>
+          )}
+          <Link href="/ruta" className="textLink">
+            <Route size={16} /> Practicar en la ruta
           </Link>
         </div>
       </section>
-      <Exam module={m.id} />
     </div>
   );
 }

@@ -55,18 +55,19 @@ import {
 import Nudo, { type NudoState } from "./Nudo";
 
 const content = contentJson as unknown as RutaContent;
-const allTasks = content.units.flatMap((u) => u.tasks);
+// Dirección D aprobada por Pierre. Preview elegido: solo la Unidad 1
+// abierta; las unidades 2–5 quedan como horizonte «Próximamente».
+const openUnitIds = new Set(["U1"]);
+const openUnits = content.units.filter((u) => openUnitIds.has(u.id));
+const horizonUnits = content.units.filter((u) => !openUnitIds.has(u.id));
+const allTasks = openUnits.flatMap((u) => u.tasks);
 const allActivities = allTasks.flatMap((t) => t.activities);
-// Dirección D aprobada por Pierre: solo Unidad 1 abierta. Las unidades
-// 2–5 ya tienen datos validados, pero quedan como horizonte hasta que
-// Pierre pruebe esta versión en el repositorio/preview.
-const OPEN_UNIT_ID = "U1";
-const openUnit = content.units.find((u) => u.id === OPEN_UNIT_ID) ?? content.units[0];
-const openTasks = openUnit.tasks;
-const openActivities = openTasks.flatMap((t) => t.activities);
 const taskShapes = ["circle", "square", "triangle", "diamond", "semicircle"] as const;
+const unitById = new Map(content.units.map((u) => [u.id, u]));
+const taskIndexInUnit = (task: RutaTask) =>
+  Math.max(0, unitById.get(task.unit)?.tasks.findIndex((t) => t.id === task.id) ?? 0);
 const taskShape = (task: RutaTask) =>
-  taskShapes[Math.max(0, openTasks.findIndex((t) => t.id === task.id)) % taskShapes.length];
+  taskShapes[taskIndexInUnit(task) % taskShapes.length];
 const activityById = new Map(allActivities.map((a) => [a.id, a]));
 const taskById = new Map(allTasks.map((t) => [t.id, t]));
 
@@ -136,9 +137,25 @@ const unitDone = (unit: RutaUnit, state: RutaState) =>
   unit.tasks.reduce((sum, t) => sum + taskDone(t, state), 0);
 
 function dueActivities(state: RutaState): QueueItem[] {
-  return openActivities
+  const due = allActivities
     .filter((a) => state.results[a.id] && isDue(state.results[a.id]))
-    .map((activity) => ({ activity, task: taskById.get(activity.task)! }));
+    .map((activity) => ({ activity, task: taskById.get(activity.task)! }))
+    .sort((a, b) =>
+      (state.results[a.activity.id].dueAt ?? "").localeCompare(
+        state.results[b.activity.id].dueAt ?? "",
+      ),
+    );
+  // Repaso intercalado: mezcla unidades en vez de agotar una sola.
+  const byUnit = openUnits.map((unit) =>
+    due.filter((item) => item.task.unit === unit.id),
+  );
+  const mixed: QueueItem[] = [];
+  for (let round = 0; mixed.length < due.length; round++) {
+    for (const bucket of byUnit) {
+      if (bucket[round]) mixed.push(bucket[round]);
+    }
+  }
+  return mixed;
 }
 
 export default function RutaApp() {
@@ -152,6 +169,7 @@ export default function RutaApp() {
   const [queueMode, setQueueMode] = useState<"task" | "review">("task");
   const [quizUnitId, setQuizUnitId] = useState("U1");
   const [toolUnitId, setToolUnitId] = useState("U1");
+  const [completedUnitId, setCompletedUnitId] = useState<string | undefined>();
   const [warning, setWarning] = useState("");
   const [sync, setSync] = useState<SyncStatus>("local");
   const revision = useRef<number | null>(null);
@@ -180,10 +198,14 @@ export default function RutaApp() {
     const activityParam = params.get("a");
     const vista = params.get("vista");
     const quiz = params.get("quiz");
-    if (quiz === OPEN_UNIT_ID && initial.onboarded) {
+    const pieza = params.get("pieza");
+    if (quiz && openUnitIds.has(quiz) && initial.onboarded) {
       setQuizUnitId(quiz);
       setView("quiz");
-    } else if (vista === "herramienta") setView("tool");
+    } else if (vista === "herramienta") {
+      if (pieza && openUnitIds.has(pieza)) setToolUnitId(pieza);
+      setView("tool");
+    }
     else if (vista === "progreso") setView("progress");
     else if (initial.onboarded && (taskParam || activityParam)) {
       const activity = activityParam ? activityById.get(activityParam) : undefined;
@@ -192,7 +214,7 @@ export default function RutaApp() {
         : taskParam
           ? taskById.get(taskParam)
           : undefined;
-      if (task && task.unit === OPEN_UNIT_ID) {
+      if (task && openUnitIds.has(task.unit)) {
         const start = activity
           ? task.activities.findIndex((a) => a.id === activity.id)
           : task.activities.findIndex((a) => !initial.results[a.id]);
@@ -221,7 +243,7 @@ export default function RutaApp() {
       window.localStorage.setItem(RUTA_STORAGE_KEY, serializeRutaState(state));
     } catch {
       setWarning(
-        "No se pudo guardar en este navegador. Descarga una copia desde Mi progreso.",
+        "No se pudo guardar en este navegador. Descarga una copia desde Mi avance en la ruta.",
       );
     }
   }, [state, loaded]);
@@ -337,6 +359,7 @@ export default function RutaApp() {
   );
 
   const startTask = (task: RutaTask, activityId?: string) => {
+    if (!openUnitIds.has(task.unit)) return;
     const start = activityId
       ? task.activities.findIndex((a) => a.id === activityId)
       : task.activities.findIndex((a) => !state.results[a.id]);
@@ -364,10 +387,10 @@ export default function RutaApp() {
     window.history.replaceState(null, "", "/ruta?vista=repaso");
   };
 
-  const totalDone = openActivities.filter((a) => state.results[a.id]).length;
+  const totalDone = allActivities.filter((a) => state.results[a.id]).length;
   const due = useMemo(() => dueActivities(state), [state]);
   const nextTask =
-    openTasks.find((t) => taskDone(t, state) < 10) ?? openTasks[openTasks.length - 1];
+    allTasks.find((t) => taskDone(t, state) < 10) ?? allTasks[allTasks.length - 1];
 
   if (!loaded)
     return (
@@ -386,9 +409,12 @@ export default function RutaApp() {
             className="ruta-brand"
             onClick={() => setView(state.onboarded ? "map" : "welcome")}
           >
-            Trama <span>Unidad 1</span>
+            Trama <span>Etapa 1</span>
           </button>
           <nav className="ruta-top-actions" aria-label="Ruta">
+            <Link className="ruta-chip" href="/">
+              Inicio
+            </Link>
             <button className="ruta-chip" onClick={() => setView("map")}>
               <MapIcon size={16} strokeWidth={1.8} /> Mapa
             </button>
@@ -396,7 +422,7 @@ export default function RutaApp() {
               <Wrench size={16} strokeWidth={1.8} /> Herramienta
             </button>
             <button className="ruta-chip" onClick={() => setView("progress")}>
-              <ChartNoAxesColumnIncreasing size={16} strokeWidth={1.8} /> Progreso
+              <ChartNoAxesColumnIncreasing size={16} strokeWidth={1.8} /> Mi avance
             </button>
             <Link className="ruta-chip" href="/biblioteca">
               <BookOpen size={16} strokeWidth={1.8} /> Biblioteca
@@ -416,9 +442,9 @@ export default function RutaApp() {
             <p className="ruta-eyebrow">Etapa 1 · Usar la IA con criterio</p>
             <h1>Aprende IA haciendo.</h1>
             <p className="ruta-lead">
-              Unidad 1, sesiones cortas y la primera pieza de tu herramienta.
-              Una decisión por pantalla. Si fallas, entiendes y reintentas:
-              aquí nadie pierde por equivocarse.
+              Empieza por la Unidad 1: sesiones cortas y una herramienta que
+              crece pieza a pieza. Una decisión por pantalla. Si fallas,
+              entiendes y reintentas: aquí nadie pierde por equivocarse.
             </p>
             <div className="ruta-actions">
               <button
@@ -438,7 +464,7 @@ export default function RutaApp() {
               <div><dt>50</dt><dd>actividades</dd></div>
               <div><dt>5</dt><dd>tareas</dd></div>
               <div><dt>1</dt><dd>unidad abierta</dd></div>
-              <div><dt>1</dt><dd>herramienta</dd></div>
+              <div><dt>1</dt><dd>pieza de herramienta</dd></div>
             </dl>
           </div>
           <Nudo state="saluda" />
@@ -519,7 +545,10 @@ export default function RutaApp() {
           onRecord={record}
           onNext={() => {
             if (queueIndex < queue.length - 1) setQueueIndex(queueIndex + 1);
-            else setView("complete");
+            else {
+              setCompletedUnitId(queue[queue.length - 1]?.task.unit);
+              setView("complete");
+            }
           }}
         />
       )}
@@ -547,7 +576,10 @@ export default function RutaApp() {
                   ],
             })
           }
-          onDone={() => setView("complete")}
+          onDone={() => {
+            setCompletedUnitId(quizUnitId);
+            setView("complete");
+          }}
         />
       )}
 
@@ -556,6 +588,7 @@ export default function RutaApp() {
           state={state}
           mode={queueMode}
           lastTask={queue[queue.length - 1]?.task}
+          completedUnitId={completedUnitId}
           totalDone={totalDone}
           onMap={() => setView("map")}
           onNextTask={(task) => startTask(task)}
@@ -742,97 +775,150 @@ function MapView({
   onQuiz: (unitId: string) => void;
 }) {
   const [selected, setSelected] = useState<RutaTask | null>(null);
-  const unit = openUnit;
-  const piece = state.toolPieces[unit.id];
-  const quizDone = unit.quiz
-    ? unit.quiz.items.filter((i) => state.quizResults[i.id]).length
-    : 0;
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+  const selectedUnit = selected ? unitById.get(selected.unit) : undefined;
   return (
     <section className="ruta-map">
       <div className="ruta-map-head">
-        <p className="ruta-eyebrow">Unidad 1</p>
-        <h1>{unit.title}</h1>
+        <p className="ruta-eyebrow">Unidad 1 · Usar la IA con criterio</p>
+        <h1>{openUnits[0].title}</h1>
         <p className="ruta-progress-label">
           {totalDone} de 50 actividades · {masteryLabel(totalDone, 50)}
         </p>
         <div className="ruta-progress" aria-label={`${totalDone} de 50 actividades`}>
           <span style={{ width: `${(totalDone / 50) * 100}%` }} />
         </div>
+        {dueCount > 0 && (
+          <button className="ruta-review-banner" onClick={onReview}>
+            <RotateCcw size={18} strokeWidth={1.8} />
+            Repaso breve: {dueCount} {dueCount === 1 ? "actividad" : "actividades"} para reforzar
+          </button>
+        )}
       </div>
 
-      <ol className="ruta-path" aria-label="Camino de la Unidad 1">
-        {unit.tasks.map((task, index) => {
-          const doneCount = taskDone(task, state);
-          const isCurrent = task.id === nextTask.id && doneCount < 10;
-          return (
-            <li
-              key={task.id}
-              className={`ruta-path-stop ruta-path-stop-${index % 3} ${isCurrent ? "is-current" : ""}`}
-            >
-              {isCurrent && <Nudo state="senala" small hideBubble />}
-              <button
-                className={`ruta-node ruta-node-${taskShape(task)} ${doneCount === 10 ? "is-done" : ""}`}
-                onClick={() => setSelected(task)}
-                aria-label={`${task.id} ${task.title}, ${doneCount} de 10 actividades${isCurrent ? ", sigue aquí" : ""}`}
+      {openUnits.map((unit) => {
+        const done = unitDone(unit, state);
+        const piece = state.toolPieces[unit.id];
+        const quizDone = unit.quiz
+          ? unit.quiz.items.filter((i) => state.quizResults[i.id]).length
+          : 0;
+        return (
+          <section
+            key={unit.id}
+            className={`ruta-unit ruta-unit-${unit.number}`}
+            aria-label={`Unidad ${unit.number}: ${unit.title}`}
+          >
+            <div className="ruta-unit-head">
+              <span
+                className={`ruta-node ruta-node-${taskShapes[(unit.number - 1) % taskShapes.length]} ruta-node-mini`}
+                aria-hidden="true"
               >
-                <span>{doneCount === 10 ? <Check size={26} strokeWidth={2.4} /> : index + 1}</span>
-              </button>
-              <span className="ruta-node-label">
-                <strong>{task.title}</strong>
-                <small>{doneCount === 10 ? "Completada" : isCurrent ? "Sigue aquí" : `${doneCount}/10`}</small>
+                <span>{unit.number}</span>
               </span>
-            </li>
-          );
-        })}
-        <li className="ruta-path-stop ruta-path-stop-1">
-          <button
-            className="ruta-node ruta-node-diamond ruta-node-special"
-            onClick={() => onTool(unit.id)}
-            aria-label="Checkpoint, pieza 1 de tu herramienta"
-          >
-            <span><Wrench size={24} strokeWidth={2} /></span>
-          </button>
-          <span className="ruta-node-label">
-            <strong>Mi herramienta</strong>
-            <small>{piece?.updatedAt ? "Pieza 1 guardada" : "Pieza 1 por construir"}</small>
-          </span>
-        </li>
-        <li className="ruta-path-stop ruta-path-stop-2">
-          <button
-            className="ruta-node ruta-node-circle ruta-node-special"
-            onClick={() => onQuiz(unit.id)}
-            aria-label="Prueba corta de la Unidad 1"
-          >
-            <span>?</span>
-          </button>
-          <span className="ruta-node-label">
-            <strong>Prueba corta</strong>
-            <small>{quizDone}/10 · sin pista</small>
-          </span>
-        </li>
-        {dueCount > 0 && (
-          <li className="ruta-path-stop ruta-path-stop-0">
-            <button
-              className="ruta-node ruta-node-semicircle ruta-node-review"
-              onClick={onReview}
-              aria-label={`Repaso breve, ${dueCount} actividades`}
+              <div>
+                <p className="ruta-eyebrow">Unidad {unit.number}</p>
+                <h2>Tu camino de la Unidad {unit.number}</h2>
+                <p className="ruta-progress-label">
+                  {done} de 50 · {masteryLabel(done, 50)}
+                </p>
+              </div>
+            </div>
+            <ol
+              className="ruta-path"
+              aria-label={`Camino de la Unidad ${unit.number}`}
             >
-              <span><RotateCcw size={24} strokeWidth={2} /></span>
-            </button>
-            <span className="ruta-node-label">
-              <strong>Repaso breve</strong>
-              <small>{dueCount} para reforzar</small>
+              {unit.tasks.map((task, index) => {
+                const doneCount = taskDone(task, state);
+                const isCurrent = task.id === nextTask.id && doneCount < 10;
+                return (
+                  <li
+                    key={task.id}
+                    className={`ruta-path-stop ruta-path-stop-${index % 3} ${isCurrent ? "is-current" : ""}`}
+                  >
+                    {isCurrent && <Nudo state="senala" small hideBubble />}
+                    <button
+                      className={`ruta-node ruta-node-${taskShape(task)} ${doneCount === 10 ? "is-done" : ""}`}
+                      onClick={() => setSelected(task)}
+                      aria-label={`${task.id} ${task.title}, ${doneCount} de 10 actividades${isCurrent ? ", sigue aquí" : ""}`}
+                    >
+                      <span>
+                        {doneCount === 10 ? (
+                          <Check size={26} strokeWidth={2.4} />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                    </button>
+                    <span className="ruta-node-label">
+                      <strong>{task.title}</strong>
+                      <small>
+                        {doneCount === 10
+                          ? "Completada"
+                          : isCurrent
+                            ? "Sigue aquí"
+                            : `${doneCount}/10`}
+                      </small>
+                    </span>
+                  </li>
+                );
+              })}
+              <li className="ruta-path-stop ruta-path-stop-1">
+                <button
+                  className="ruta-node ruta-node-diamond ruta-node-special"
+                  onClick={() => onTool(unit.id)}
+                  aria-label={`Checkpoint Unidad ${unit.number}, pieza ${unit.checkpoint?.piece} de tu herramienta`}
+                >
+                  <span>
+                    <Wrench size={24} strokeWidth={2} />
+                  </span>
+                </button>
+                <span className="ruta-node-label">
+                  <strong>Mi herramienta</strong>
+                  <small>
+                    {piece?.updatedAt
+                      ? `Pieza ${unit.checkpoint?.piece} guardada`
+                      : `Pieza ${unit.checkpoint?.piece} por construir`}
+                  </small>
+                </span>
+              </li>
+              <li className="ruta-path-stop ruta-path-stop-2">
+                <button
+                  className="ruta-node ruta-node-circle ruta-node-special"
+                  onClick={() => onQuiz(unit.id)}
+                  aria-label={`Prueba corta de la Unidad ${unit.number}`}
+                >
+                  <span>?</span>
+                </button>
+                <span className="ruta-node-label">
+                  <strong>Prueba corta</strong>
+                  <small>{quizDone}/10 · sin pista</small>
+                </span>
+              </li>
+            </ol>
+          </section>
+        );
+      })}
+
+      <section className="ruta-horizon" aria-label="Unidades próximas">
+        {horizonUnits.map((unit) => (
+          <div key={unit.id} className="ruta-horizon-row">
+            <span className="ruta-node ruta-node-circle ruta-node-mini is-horizon" aria-hidden="true">
+              <span>{unit.number}</span>
             </span>
-          </li>
-        )}
-        <li className="ruta-path-stop ruta-path-horizon" aria-label="Unidad 2, próximamente">
-          <span className="ruta-node ruta-node-square is-horizon"><span>2</span></span>
-          <span className="ruta-node-label">
-            <strong>Unidad 2</strong>
-            <small>Próximamente</small>
-          </span>
-        </li>
-      </ol>
+            <span>
+              <strong>Unidad {unit.number} · {unit.title}</strong>
+              <small>Próximamente</small>
+            </span>
+          </div>
+        ))}
+      </section>
 
       <p className="ruta-library-note">
         La <Link href="/biblioteca">biblioteca libre</Link> sigue abierta para profundizar.
@@ -847,11 +933,26 @@ function MapView({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="ruta-sheet-grab" aria-hidden="true" />
-            <span className={`ruta-node ruta-node-${taskShape(selected)} ruta-node-mini`} aria-hidden="true">
-              <span>{openTasks.findIndex((t) => t.id === selected.id) + 1}</span>
+            <span
+              className={`ruta-node ruta-node-${taskShape(selected)} ruta-node-mini`}
+              aria-hidden="true"
+            >
+              <span>{taskIndexInUnit(selected) + 1}</span>
             </span>
+            <p className="ruta-eyebrow">
+              Unidad {selectedUnit?.number} · {selected.id}
+            </p>
             <h2>{selected.title}</h2>
             <p>{taskDone(selected, state)}/10 actividades · unos siete minutos</p>
+            {selected.sourceLesson && (
+              <p className="ruta-lesson-links">
+                {selected.sourceLesson.split(",").map((lessonId) => lessonId.trim()).filter(Boolean).map((lessonId) => (
+                  <Link key={lessonId} href={`/leccion/${lessonId}#explicacion`}>
+                    Ver la lección de apoyo {lessonId} en la biblioteca
+                  </Link>
+                ))}
+              </p>
+            )}
             <button
               className="ruta-primary ruta-primary-wide"
               onClick={() => onTask(selected)}
@@ -872,6 +973,7 @@ function CompleteView({
   state,
   mode,
   lastTask,
+  completedUnitId,
   totalDone,
   onMap,
   onNextTask,
@@ -881,45 +983,58 @@ function CompleteView({
   state: RutaState;
   mode: "task" | "review";
   lastTask?: RutaTask;
+  completedUnitId?: string;
   totalDone: number;
   onMap: () => void;
   onNextTask: (task: RutaTask) => void;
   onTool: (unitId: string) => void;
   onReview: () => void;
 }) {
-  const unit = lastTask
-    ? content.units.find((u) => u.id === lastTask.unit)
-    : undefined;
+  const unit = completedUnitId
+    ? unitById.get(completedUnitId)
+    : lastTask
+      ? unitById.get(lastTask.unit)
+      : undefined;
   const unitComplete = unit ? unitDone(unit, state) === 50 : false;
-  const next = openTasks.find((t) => taskDone(t, state) < 10);
+  const stageComplete = totalDone === 50;
+  const next = allTasks.find((t) => taskDone(t, state) < 10);
   const dueCount = dueActivities(state).length;
+  const quizDone = unit?.quiz
+    ? unit.quiz.items.filter((i) => state.quizResults[i.id]).length
+    : 0;
   return (
     <section className="ruta-complete">
       <Nudo
         state="celebra"
         message={
-          totalDone === 50
+          stageComplete
             ? "Unidad 1 completa. Lo hiciste tú."
             : unitComplete
-              ? "Unidad completa. Tu herramienta creció."
+              ? `Unidad ${unit?.number} completa. Tu herramienta creció.`
               : "Sesión cerrada. Eso cuenta como práctica real."
         }
       />
       <h1>
-        {totalDone === 50
+        {stageComplete
           ? "Unidad 1 completa"
-          : mode === "review"
-            ? "Repaso terminado"
-            : lastTask
-              ? `${lastTask.id} · ${lastTask.title}`
-              : "Sesión terminada"}
+          : unitComplete
+            ? `Unidad ${unit?.number} completa`
+            : mode === "review" && !completedUnitId
+              ? "Repaso terminado"
+              : lastTask && completedUnitId === lastTask.unit
+                ? `${lastTask.id} · ${lastTask.title}`
+                : unit
+                  ? `Prueba corta · Unidad ${unit.number}`
+                  : "Sesión terminada"}
       </h1>
       <p>
-        Llevas {totalDone} de 50 actividades. Tu avance quedó guardado en este
-        navegador{dueCount ? ` y ${dueCount} actividades esperan repaso` : ""}.
+        Llevas {totalDone} de 50 actividades
+        {unit ? ` · Unidad ${unit.number}: ${unitDone(unit, state)} de 50` : ""}.
+        Tu avance quedó guardado en este navegador
+        {dueCount ? ` y ${dueCount} actividades esperan repaso` : ""}.
       </p>
       <div className="ruta-actions ruta-actions-center">
-        {next && totalDone < 50 && (
+        {next && !stageComplete && (
           <button className="ruta-primary" onClick={() => onNextTask(next)}>
             Siguiente: {next.id} · {next.title}
           </button>
@@ -939,6 +1054,11 @@ function CompleteView({
           Volver al camino
         </button>
       </div>
+      {unit && quizDone > 0 && (
+        <p className="ruta-note">
+          Prueba corta de la Unidad {unit.number}: {quizDone} de 10 ítems.
+        </p>
+      )}
     </section>
   );
 }
@@ -975,6 +1095,14 @@ function Session({
   const [answer, setAnswer] = useState("");
   const [ready, setReady] = useState(false);
   const [checker, setChecker] = useState<(() => boolean) | null>(null);
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSheet(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet]);
 
   const nudoState: NudoState =
     feedback?.kind === "correct"
@@ -1040,7 +1168,7 @@ function Session({
       <div className="ruta-session-scroll">
         <div className="ruta-session-head">
           <span className={`ruta-node ruta-node-${taskShape(task)} ruta-node-mini`} aria-hidden="true">
-            <span>{openTasks.findIndex((t) => t.id === task.id) + 1}</span>
+            <span>{taskIndexInUnit(task) + 1}</span>
           </span>
           <h1>{mode === "review" ? "Repaso" : activity.family}</h1>
           {activity.keyIdea && (
@@ -1560,7 +1688,10 @@ function CompleteActivity({ activity, locked, onChange }: BodyProps) {
   const blanks = Math.max(parts.length - 1, 1);
   const checklist = parseChecklist(activity.criterion);
   const expected = activity.criterion.includes("[ ]")
-    ? checklist.map((item) => item.split(":").slice(1).join(":").trim())
+    ? checklist.map((item) => {
+        const colon = item.indexOf(":");
+        return (colon >= 0 ? item.slice(colon + 1) : item).trim();
+      })
     : expectedSequence(activity.criterion);
   const [fills, setFills] = useState<string[]>(Array(blanks).fill(""));
   const update = (next: string[]) => {
@@ -1575,11 +1706,26 @@ function CompleteActivity({ activity, locked, onChange }: BodyProps) {
               normalize(next[0]).includes(normalize(option)),
           );
         }
-        return next.every((value, index) => {
-          const options = (expected[index] ?? "")
+        const optionsFor = (group: string) =>
+          group
             .split(/[/()]/)
             .map(normalize)
             .filter(Boolean);
+        // Criterio en menos grupos que huecos (p. ej. T3.1-A10): cada
+        // hueco acepta cualquier término del criterio, sin inventar orden.
+        if (expected.length < blanks) {
+          const allOptions = expected.flatMap(optionsFor);
+          return next.every((value) =>
+            allOptions.some(
+              (option) =>
+                normalize(value) === option ||
+                option.includes(normalize(value)) ||
+                normalize(value).includes(option),
+            ),
+          );
+        }
+        return next.every((value, index) => {
+          const options = optionsFor(expected[index] ?? "");
           return options.some(
             (option) =>
               normalize(value) === option || option.includes(normalize(value)),
@@ -1930,13 +2076,13 @@ function ToolBuilder({
   const complete =
     labels.every((_, i) => (fields[String(i)] ?? "").trim().length >= 3) &&
     (unit.id !== "U1" || Boolean(fields.type));
-  const piecesDone = content.units.filter(
+  const piecesDone = openUnits.filter(
     (u) => state.toolPieces[u.id]?.updatedAt,
   ).length;
 
   const markdown = () => {
     const lines = ["# Mi herramienta Trama", ""];
-    for (const u of content.units) {
+    for (const u of openUnits) {
       const piece = u.id === unit.id ? { fields } : state.toolPieces[u.id];
       lines.push(`## Pieza ${u.checkpoint?.piece} · ${u.title}`);
       if (piece?.fields?.type) lines.push(`- Tipo: ${piece.fields.type}`);
@@ -1956,7 +2102,7 @@ function ToolBuilder({
       <div className="ruta-focus-head">
         <div>
           <p className="ruta-eyebrow">
-            Mi herramienta · pieza 1 de 5
+            Mi herramienta · pieza {checkpoint.piece} de 5 · {piecesDone} guardada
           </p>
           <h1>Pieza {checkpoint.piece}: {unit.title}</h1>
         </div>
@@ -1968,8 +2114,8 @@ function ToolBuilder({
             key={u.id}
             className={u.id === unit.id ? "is-picked" : ""}
             aria-pressed={u.id === unit.id}
-            disabled={u.id !== OPEN_UNIT_ID}
-            title={u.id !== OPEN_UNIT_ID ? "Próximamente" : undefined}
+            aria-label={`Pieza ${u.checkpoint?.piece}: ${u.title}${openUnitIds.has(u.id) ? "" : ", próximamente"}`}
+            disabled={!openUnitIds.has(u.id)}
             onClick={() => onUnit(u.id)}
           >
             {u.checkpoint?.piece}
@@ -2081,15 +2227,19 @@ function ProgressView({
   onImport: (state: RutaState) => void;
   onMap: () => void;
 }) {
-  const results = openActivities
+  const results = allActivities
     .map((a) => state.results[a.id])
     .filter(Boolean);
   const done = results.length;
   const correct = results.filter((r) => r.status === "correct").length;
   const review = results.filter((r) => r.status === "review").length;
   const withHint = results.filter((r) => r.hintUsed).length;
-  const quizDone = openUnit.quiz?.items.filter((i) => state.quizResults[i.id]).length ?? 0;
-  const pieces = content.units.filter(
+  const quizDone = openUnits.reduce(
+    (sum, unit) =>
+      sum + (unit.quiz?.items.filter((i) => state.quizResults[i.id]).length ?? 0),
+    0,
+  );
+  const pieces = openUnits.filter(
     (u) => state.toolPieces[u.id]?.updatedAt,
   ).length;
   const calibration = (["low", "mid", "high"] as const).map((level) => {
@@ -2120,7 +2270,7 @@ function ProgressView({
   };
   return (
     <section className="ruta-focus ruta-progress-view">
-      <p className="ruta-eyebrow">Mi progreso</p>
+      <p className="ruta-eyebrow">Mi avance en la ruta</p>
       <h1>
         {done} de 50 · {masteryLabel(done, 50)}
       </h1>
@@ -2133,7 +2283,7 @@ function ProgressView({
         <div><dt>{dueCount}</dt><dd>vencidas hoy</dd></div>
         <div><dt>{state.practiceDays.length}</dt><dd>días de práctica</dd></div>
         <div><dt>{quizDone}/10</dt><dd>prueba corta</dd></div>
-        <div><dt>{pieces}/5</dt><dd>piezas de herramienta</dd></div>
+        <div><dt>{pieces}/1</dt><dd>pieza de herramienta</dd></div>
       </dl>
       <p className="ruta-note">
         {withHint} actividades salieron con pista: no es trampa, es el andamio
@@ -2148,7 +2298,7 @@ function ProgressView({
 
       <h2 className="ruta-section-title">Por unidad</h2>
       <ol className="ruta-list">
-        {content.units.map((unit) => {
+        {openUnits.map((unit) => {
           const unitCount = unitDone(unit, state);
           return (
             <li key={unit.id} className="ruta-progress-row">
@@ -2156,7 +2306,7 @@ function ProgressView({
                 <strong>
                   Unidad {unit.number} · {unit.title}
                 </strong>
-                <small>{unit.id === OPEN_UNIT_ID ? masteryLabel(unitCount, 50) : "Próximamente"}</small>
+                <small>{masteryLabel(unitCount, 50)}</small>
               </span>
               <span className="ruta-progress ruta-progress-thin">
                 <span style={{ width: `${(unitCount / 50) * 100}%` }} />
@@ -2165,6 +2315,15 @@ function ProgressView({
             </li>
           );
         })}
+        {horizonUnits.map((unit) => (
+          <li key={unit.id} className="ruta-progress-row">
+            <span>
+              <strong>Unidad {unit.number} · {unit.title}</strong>
+              <small>Próximamente</small>
+            </span>
+            <span className="ruta-unit-count">—</span>
+          </li>
+        ))}
       </ol>
 
       <h2 className="ruta-section-title">Tu confianza, calibrada</h2>

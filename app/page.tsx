@@ -14,12 +14,9 @@ export default function Home() {
               <Route size={15} />
               Ruta de aprendizaje
             </div>
-            <h2>Empieza por estos módulos</h2>
+            <h2>Consulta estos módulos</h2>
           </div>
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-          <Link className="textLink" href="/ruta">
-            Empezar la ruta con Nudo <ArrowRight size={16} />
-          </Link>
           <Link className="textLink" href="/biblioteca">
             Ver los 10 módulos en Biblioteca <ArrowRight size={16} />
           </Link>

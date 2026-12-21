@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Route } from "lucide-react";
 import { course, lessons } from "@/lib/course";
 import { ReadingMark } from "@/components/reading-mark";
-import { Practice } from "@/components/practice";
 import { Visual } from "@/components/lesson-visual";
 import { Blocks } from "@/components/blocks";
+const rutaTaskByLesson: Record<string, string> = {"0.1": "T1.1", "0.2": "T1.2", "0.4": "T1.3", "0.5": "T1.4", "0.6": "T1.5"};
 export const generateStaticParams = () => lessons.map((t) => ({ id: t.id }));
 export async function generateMetadata({
   params,
@@ -57,21 +57,7 @@ export default async function Page({
             <Blocks data={t.errores} />
           </details>
           <section id="cierre">
-            <h2>Comprueba lo aprendido</h2>
-            {t.preguntas.map((b, i) => {
-              if (!("text" in b)) return <Blocks key={i} data={[b]} />;
-              const split = b.text.indexOf("?") + 1;
-              return split ? (
-                <details key={i}>
-                  <summary>
-                    {b.text.slice(0, split).replace(/^\d+\. /, "")}
-                  </summary>
-                  <p>{b.text.slice(split).trim()}</p>
-                </details>
-              ) : (
-                <p key={i}>{b.text}</p>
-              );
-            })}
+            <h2>Para cerrar la lectura</h2>
             <details>
               <summary>Glosario de la lección</summary>
               <dl>
@@ -93,6 +79,14 @@ export default async function Page({
               <Blocks data={t.fuentes} />
             </details>
           </section>
+          <p>
+            <Link
+              className="textLink"
+              href={rutaTaskByLesson[id] ? "/ruta?t=" + rutaTaskByLesson[id] : "/ruta"}
+            >
+              <Route size={16} /> Practicar esto en la ruta
+            </Link>
+          </p>
           <ReadingMark id={id} />
           <div className="pager">
             {prev && (
@@ -117,7 +111,6 @@ export default async function Page({
               </Link>
             )}
           </div>
-          <Practice lesson={t} key={id} />
         </article>
         <aside className="contents">
           <span className="eyebrow">En esta lección</span>
@@ -125,17 +118,13 @@ export default async function Page({
             ["objetivo", "Objetivo"],
             ["explicacion", "Explicación"],
             ["ejemplo", "Ejemplo trabajado"],
-            ["cierre", "Comprobación"],
-            ["practica", "Práctica opcional"],
+            ["cierre", "Cierre y fuentes"],
           ].map(([a, name]) => (
             <a key={a} href={"#" + a}>
               {name}
             </a>
           ))}
-          <small>
-            <Clock3 size={14} />
-            {t.minutes} min de práctica
-          </small>
+          <small>Solo información. Las actividades están en la ruta.</small>
           {m.id > 0 && (
             <Link href={"/modulo/" + (m.id - 1) + "#repaso"}>
               Repasar el módulo anterior ↗

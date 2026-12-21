@@ -7,23 +7,21 @@ import {
   ChartNoAxesColumnIncreasing,
   Clock3,
   Layers,
-  Shapes,
   Route,
   NotebookPen,
   Check,
   ChevronRight,
 } from "lucide-react";
-import { isDone, useCourse } from "./store";
+import { useCourse } from "./store";
 import type { Summary } from "@/lib/course";
 const pad = (n: number) => String(n).padStart(2, "0");
 export function HomeHero({ mods }: { mods: Summary[] }) {
-  const { entries, exams } = useCourse(),
+  const { entries } = useCourse(),
     topics = mods.flatMap((m) => m.lessons),
     next =
-      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
-      topics.find((t) => !isDone(t.id, entries));
-  const pending = mods.find((m) => exams[m.id] !== "aprobado");
-  const begun = topics.some((t) => entries[t.id]?.seen);
+      topics.find((t) => entries[t.id]?.seen && !entries[t.id]?.read) ??
+      topics.find((t) => !entries[t.id]?.read);
+    const begun = topics.some((t) => entries[t.id]?.seen);
   return (
     <section className="hero">
       <div className="heroCopy">
@@ -37,31 +35,22 @@ export function HomeHero({ mods }: { mods: Summary[] }) {
           <em>desde cero.</em>
         </h1>
         <p>
-          Aprende cómo funciona la IA, practica con casos concretos y construye
-          tu propio proyecto. Sin experiencia previa.
+          Aprende haciendo en la ruta guiada con Nudo, o consulta todo abierto
+          en la biblioteca. Sin experiencia previa.
         </p>
         <div className="actions">
-          <Link
-            className="button primary"
-            href={
-              next
-                ? "/leccion/" + next.id
-                : pending
-                  ? "/modulo/" + pending.id + "#evaluacion"
-                  : "/progreso"
-            }
-          >
-            {begun
-              ? next
-                ? "Continuar curso"
-                : pending
-                  ? "Ir a la evaluación"
-                  : "Ver mi progreso"
-              : "Empezar el curso"}
-            <ArrowRight size={18} />
+          <Link className="button primary" href="/ruta">
+            Empezar la ruta con Nudo <ArrowRight size={18} />
           </Link>
-          <Link className="textLink" href="/mapa">
-            Mapa completo del curso <ArrowUpRight size={16} />
+          <Link className="button secondary" href="/biblioteca">
+            Explorar la biblioteca <ArrowRight size={18} />
+          </Link>
+          <Link
+            className="textLink"
+            href={next ? "/leccion/" + next.id : "/biblioteca"}
+          >
+            {begun && next ? "Continuar lectura" : "Leer desde el inicio"}
+            <ArrowUpRight size={16} />
           </Link>
         </div>
       </div>
@@ -87,7 +76,7 @@ export function Facts() {
     <div className="facts">
       {[
         [Layers, "10 módulos", "De fundamentos a proyecto"],
-        [NotebookPen, "63 prácticas en el curso", "Una por cada lección"],
+        [NotebookPen, "Ruta guiada + biblioteca libre", "Unidad 1 y 63 lecciones abiertas"],
         [Clock3, "A tu ritmo", "Avance guardado en tu navegador"],
       ].map(([Icon, title, sub]) => {
         const I = Icon as typeof Layers;
@@ -148,9 +137,8 @@ export function Cards({
                     {m.lessons.length} lecciones
                   </span>
                   <span>
-                    <Clock3 size={14} />
-                    {m.lessons.reduce((sum, t) => sum + t.minutes, 0)} min de
-                    práctica por módulo
+                    <BookOpen size={14} />
+                    Solo información
                   </span>
                 </div>
                 {(showReading || started) && (
@@ -220,7 +208,7 @@ export function ModuleList({ mod }: { mod: Summary }) {
                 : entries[t.id]?.seen
                   ? "En lectura"
                   : "Sin leer"}{" "}
-              · {t.minutes} min de práctica
+              · Solo información
             </small>
           </div>
           <ChevronRight size={18} />
@@ -233,32 +221,28 @@ export function Progress({ mods }: { mods: Summary[] }) {
   const { entries, exams } = useCourse(),
     topics = mods.flatMap((m) => m.lessons),
     seen = topics.filter((t) => entries[t.id]?.seen),
-    done = topics.filter((t) => isDone(t.id, entries)),
-    drafts = topics.filter(
+    read = topics.filter((t) => entries[t.id]?.read),
+    archivedAnswers = topics.filter(
       (t) =>
         entries[t.id]?.fields.some((v) => v.trim()) ||
         entries[t.id]?.picks.length ||
         entries[t.id]?.order.length ||
-        entries[t.id]?.checks.some(Boolean) ||
-        (t.id === "9.1" &&
-          Object.keys(entries).some((k) => k.startsWith("fase-"))) ||
-        isDone(t.id, entries),
-    ),
-    next =
-      topics.find((t) => entries[t.id]?.seen && !isDone(t.id, entries)) ??
-      topics.find((t) => !isDone(t.id, entries));
+        entries[t.id]?.checks.some(Boolean),
+    ).length,
+    archivedExams = Object.values(exams).filter((v) => v === "aprobado").length,
+    next = topics.find((t) => !entries[t.id]?.read);
   return (
     <>
       <PageTitle
         section="Tu cuaderno"
         title="Mi progreso"
-        desc="Consulta tus lecturas, retoma tus prácticas y revisa las respuestas que guardaste en este navegador."
+        desc="Tu avance en la ruta vive en la ruta. Aquí quedan tus lecturas de la biblioteca y una copia segura de tus datos anteriores."
       />
       <div className="stats">
         {[
           [seen.length, "Lecciones vistas"],
-          [done.length, "Prácticas revisadas"],
-          [drafts.length, "Actividades con respuestas"],
+          [read.length, "Lecciones leídas"],
+          [archivedAnswers, "Respuestas anteriores guardadas"],
         ].map(([v, k]) => (
           <div key={k}>
             <b>{v}</b>
@@ -268,9 +252,9 @@ export function Progress({ mods }: { mods: Summary[] }) {
       </div>
       {next && (
         <Link className="nextBox" href={"/leccion/" + next.id}>
-          <Route />
+          <BookOpen />
           <div>
-            <small>Siguiente paso</small>
+            <small>Siguiente lectura</small>
             <strong>
               {next.id} · {next.title}
             </strong>
@@ -278,45 +262,12 @@ export function Progress({ mods }: { mods: Summary[] }) {
           <ArrowRight />
         </Link>
       )}
-      {!next && mods.some((m) => exams[m.id] !== "aprobado") && (
-        <Link
-          className="nextBox"
-          href={
-            "/modulo/" +
-            mods.find((m) => exams[m.id] !== "aprobado")!.id +
-            "#evaluacion"
-          }
-        >
-          Ir a la evaluación pendiente <ArrowRight />
-        </Link>
-      )}
-      <h2>Mis respuestas</h2>
-      {drafts.length ? (
-        <div className="lessonList">
-          {drafts.map((t) => (
-            <Link
-              key={t.id}
-              href={
-                t.id === "9.1" ? "/proyecto" : "/leccion/" + t.id + "#practica"
-              }
-            >
-              <span className="id">{t.id}</span>
-              <div>
-                <strong>{t.title}</strong>
-                <small>
-                  {entries[t.id]?.fields.find((x) => x.trim())?.slice(0, 100) ??
-                    "Abrir actividad"}
-                </small>
-              </div>
-              {isDone(t.id, entries) ? <Check /> : <ChevronRight />}
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <p className="empty">
-          Tus respuestas aparecerán aquí cuando trabajes en una práctica.
-        </p>
-      )}
+      <p className="empty">
+        Las prácticas y evaluaciones anteriores ya no viven en la biblioteca:
+        las actividades están solo en la ruta. Tus respuestas anteriores
+        ({archivedAnswers}) y evaluaciones aprobadas ({archivedExams}) no se
+        borraron; siguen en este navegador y en tu copia de avance.
+      </p>
       <h2>Lecciones vistas</h2>
       {seen.length ? (
         <div className="chips">
@@ -327,18 +278,8 @@ export function Progress({ mods }: { mods: Summary[] }) {
           ))}
         </div>
       ) : (
-        <p className="empty">
-          Abre la primera lección para empezar tu recorrido.
-        </p>
+        <p className="empty">Abre una lección de la biblioteca para empezar a leer.</p>
       )}
-      <Link className="nextBox" href="/proyecto">
-        <Shapes />
-        <div>
-          <small>Taller de seis fases</small>
-          <strong>Mi proyecto final</strong>
-        </div>
-        <ArrowUpRight />
-      </Link>
     </>
   );
 }

@@ -55,8 +55,8 @@ export function Backup() {
     <section className="review">
       <h2>Guardar y recuperar mi avance</h2>
       <p>
-        La copia incluye tus respuestas, el proyecto y el estado de las
-        evaluaciones.
+        La copia conserva tus lecturas y también tus respuestas, proyecto y
+        evaluaciones anteriores, aunque ya no se muestren en la biblioteca.
       </p>
       <button className="button secondary" disabled={!ready} onClick={download}>
         Exportar avance JSON

@@ -1426,3 +1426,66 @@ button.ruta-node-diamond:active { transform: rotate(45deg) translate(4px,4px); }
   .ruta-node { width: 84px; height: 84px; }
   .ruta-node-mini { width: 44px; height: 44px; }
 }
+
+/* Etapa 1 completa: cinco unidades, mismo aire y geometría */
+.ruta-review-banner {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 20px;
+  border: 2px solid var(--ruta-ink); border-radius: 999px; background: #fff3d6;
+  color: var(--ruta-ink); font: inherit; font-weight: 700; padding: 12px 18px;
+  box-shadow: 0 4px 0 rgba(33,26,61,.22); cursor: pointer;
+}
+.ruta-unit { margin-top: 72px; }
+.ruta-unit-head { display: flex; align-items: center; gap: 18px; margin-bottom: 40px; }
+.ruta-unit-head h2 { font-size: clamp(26px, 6vw, 36px); line-height: 1.12; margin: 4px 0; }
+.ruta-unit-head .ruta-progress-label { margin: 0; }
+.ruta-unit-2 .ruta-unit-head .ruta-node-mini { background: #0e7d99; }
+.ruta-unit-3 .ruta-unit-head .ruta-node-mini { background: #d92b6b; }
+.ruta-unit-4 .ruta-unit-head .ruta-node-mini { background: #c98a04; }
+.ruta-unit-5 .ruta-unit-head .ruta-node-mini { background: #0b7d5f; }
+@media (max-width: 520px) {
+  .ruta-unit { margin-top: 56px; }
+  .ruta-unit-head { gap: 14px; margin-bottom: 32px; }
+}
+
+/* Preview Unidad 1: horizonte, enlaces cruzados, contraste y compactación */
+.ruta-horizon { display: grid; gap: 14px; margin: 56px 0 8px; }
+.ruta-horizon-row {
+  display: flex; align-items: center; gap: 16px; padding: 16px 18px;
+  border: 2px dashed rgba(33,26,61,.28); border-radius: 20px;
+  background: rgba(255,255,255,.62); color: #45406b;
+}
+.ruta-horizon-row > span:last-child { display: grid; gap: 2px; }
+.ruta-horizon-row small { color: #554e73; font-weight: 700; }
+.ruta-node-triangle { background: #b81d55; }
+.ruta-node-diamond { background: #8a5a00; }
+.ruta-node-review { background: #8a5a00; }
+.ruta-node.is-horizon { color: #45406b; border-color: #8f86ad; }
+.ruta-choice.is-picked .ruta-letter { background: #b81d55; color: #fff; }
+.ruta-lesson-links { display: grid; gap: 8px; }
+.ruta-lesson-links a { color: var(--ruta-accent-dark); font-weight: 750; }
+@media (max-width: 520px) {
+  .ruta-topbar { flex-wrap: wrap; }
+  .ruta-top-actions { overflow-x: auto; scrollbar-width: none; }
+  .ruta-top-actions::-webkit-scrollbar { display: none; }
+  .ruta-chip { white-space: nowrap; }
+  .ruta-session-head h1 { font-size: 26px; }
+  .ruta-prompt { font-size: 16.5px; line-height: 1.38; margin-bottom: 10px; }
+  .ruta-instruction { margin: 8px 0; font-size: 14.5px; }
+  .ruta-card-pool { gap: 8px; margin-bottom: 10px; }
+  .ruta-mini-card, .ruta-placed-card { padding: 9px 11px; font-size: 14.5px; line-height: 1.3; }
+  .ruta-zones { gap: 10px; }
+  .ruta-zone { padding: 10px; min-height: 0; }
+  .ruta-zone-title { padding: 9px 10px; }
+  .ruta-match-grid { gap: 10px; }
+  .ruta-match-grid > div { gap: 8px; }
+  .ruta-match-card { padding: 9px 10px; font-size: 14.5px; line-height: 1.3; min-height: 44px; }
+  .ruta-choice { padding: 12px 14px; }
+}
+@media (max-width: 520px) {
+  .ruta-session-head { margin-bottom: 8px; }
+  .ruta-card-pool { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+  .ruta-mini-card { min-height: 44px; }
+  .ruta-zones { grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  .ruta-zone-title { min-height: 44px; }
+  .ruta-session-scroll { padding-bottom: 8px; }
+}

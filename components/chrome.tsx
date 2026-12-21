@@ -5,11 +5,8 @@ import {
   Menu,
   X,
   ChartNoAxesColumnIncreasing,
-  BookOpen,
   House,
   Library,
-  Map,
-  NotebookPen,
   Route,
 } from "lucide-react";
 import { useState } from "react";
@@ -18,9 +15,6 @@ const nav = [
   { to: "/", name: "Inicio", icon: House },
   { to: "/ruta", name: "Ruta", icon: Route },
   { to: "/biblioteca", name: "Biblioteca", icon: Library },
-  { to: "/mapa", name: "Mapa del curso", icon: Map },
-  { to: "/glosario", name: "Glosario", icon: BookOpen },
-  { to: "/proyecto", name: "Proyecto final", icon: NotebookPen },
 ];
 export function Brand() {
   return (
@@ -54,7 +48,7 @@ export function Header() {
               const active =
                 path === n.to ||
                 (n.to === "/ruta" && path.startsWith("/ruta")) ||
-                (n.to === "/biblioteca" && /^\/(modulo|leccion)\//.test(path));
+                (n.to === "/biblioteca" && /^\/(biblioteca|modulo|leccion|glosario)(\/|$)/.test(path));
               return (
                 <Link
                   aria-current={active ? "page" : undefined}

@@ -96,7 +96,7 @@ test("Entrada, primera victoria, error, pista, acierto, mapa y persistencia", as
   await expect(page.getByRole("heading", { name: "Qué es la IA y qué no es" })).toBeVisible();
   await expect(page.getByText(/1 de 50 actividades/)).toBeVisible();
   await expect(page.getByText("Unidad 2")).toBeVisible();
-  await expect(page.getByText("Próximamente")).toBeVisible();
+  await expect(page.getByText("Próximamente").first()).toBeVisible();
   await page.getByRole("button", { name: /T1\.1 Qué es la IA/ }).click();
   await expect(page.getByRole("dialog", { name: /T1\.1/ })).toBeVisible();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -200,7 +200,7 @@ test("Herramienta: la pieza 1 se guarda y las demás quedan como horizonte", asy
   }
   await page.getByRole("button", { name: /Guardar pieza 1/ }).click();
   await expect(page.getByText(/Pieza guardada/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "5", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Pieza 5:.*próximamente/ })).toBeDisabled();
   await page.reload();
   await page.goto("/ruta?vista=herramienta");
   await expect(page.getByText(/pieza 1 de 5/)).toBeVisible();
@@ -219,7 +219,7 @@ test("Prueba corta y progreso con copia de avance", async ({ page }) => {
   await page.getByRole("button", { name: "La tenía" }).click();
   await expect(page.getByText(/2\/10/)).toBeVisible();
   await page.getByRole("button", { name: "Salir al mapa" }).click();
-  await page.getByRole("button", { name: /Progreso/ }).click();
+  await page.getByRole("button", { name: /Mi avance/ }).click();
   await expect(page.getByText(/0 de 50/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Descargar copia/ })).toBeVisible();
 });
@@ -233,4 +233,39 @@ test("Biblioteca libre sigue abierta desde la ruta", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
+});
+
+
+test("Integración: portada con dos caminos, enlaces cruzados y progreso", async ({ page }) => {
+  await seedOnboarded(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Empezar la ruta con Nudo/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Explorar la biblioteca/ })).toBeVisible();
+  await page.goto("/ruta");
+  await expect(page.getByRole("link", { name: "Inicio", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /T1\.1 Qué es la IA/ }).click();
+  await expect(page.getByRole("link", { name: /Ver la lección de apoyo 0\.1/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /T1\.1/ })).toBeHidden();
+  await page.goto("/leccion/0.1");
+  await expect(page.getByRole("link", { name: /Practicar esto en la ruta/ })).toBeVisible();
+  await page.goto("/progreso");
+  await expect(page.getByRole("link", { name: /Tu ruta.*Mi avance en la ruta/ })).toBeVisible();
+  await page.goto("/sitemap.xml");
+  await expect(page.locator("body")).toContainText("/ruta");
+  await page.goto("/robots.txt");
+  await expect(page.locator("body")).toContainText("Sitemap:");
+});
+
+test("Móvil: clasificar y emparejar sin scroll interno", async ({ page }) => {
+  await seedOnboarded(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const id of ["T1.1-A01", "T1.1-A02"]) {
+    await page.goto(`/ruta?a=${id}`);
+    const metrics = await page.locator(".ruta-session-scroll").evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }));
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+  }
 });
