@@ -1,3 +1,4 @@
+import stage from "../content/ruta/etapa-1.json";
 import { test, expect, type Page } from "@playwright/test";
 import course from "../content/course.json";
 
@@ -84,9 +85,11 @@ for (const m of course) {
       await expect(page.locator("h1")).toHaveText(t.title);
       await expect(page.locator("#objetivo")).toContainText(t.objective);
       await expect(page.locator("#practica")).toHaveCount(0);
-      await expect(
-        page.getByRole("link", { name: /Practicar esto en la ruta/ }),
-      ).toBeVisible();
+      const related = stage.units.flatMap(unit => unit.tasks)
+        .filter(task => task.sourceLesson.split(/,\s*/).includes(t.id));
+      const links = page.getByRole("navigation", { name: "Práctica relacionada" }).getByRole("link");
+      expect(await links.evaluateAll(items => items.map(link => link.getAttribute("href"))))
+        .toEqual(related.length ? related.map(task => "/ruta?t=" + task.id) : ["/ruta"]);
       await overflow(page);
     }
   });

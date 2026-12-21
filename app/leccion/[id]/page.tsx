@@ -5,7 +5,8 @@ import { course, lessons } from "@/lib/course";
 import { ReadingMark } from "@/components/reading-mark";
 import { Visual } from "@/components/lesson-visual";
 import { Blocks } from "@/components/blocks";
-const rutaTaskByLesson: Record<string, string> = {"0.1": "T1.1", "0.2": "T1.2", "0.4": "T1.3", "0.5": "T1.4", "0.6": "T1.5"};
+import stage from "@/content/ruta/etapa-1.json";
+const tasks = stage.units.flatMap(unit => unit.tasks);
 export const generateStaticParams = () => lessons.map((t) => ({ id: t.id }));
 export async function generateMetadata({
   params,
@@ -27,6 +28,7 @@ export default async function Page({
   const ix = lessons.findIndex((t) => t.id === id),
     prev = lessons[ix - 1],
     next = lessons[ix + 1];
+  const related = tasks.filter(task => task.sourceLesson.split(/,\s*/).includes(id));
   return (
     <div className="wrap">
       <Link className="back" href={"/modulo/" + m.id}>
@@ -79,14 +81,15 @@ export default async function Page({
               <Blocks data={t.fuentes} />
             </details>
           </section>
-          <p>
-            <Link
-              className="textLink"
-              href={rutaTaskByLesson[id] ? "/ruta?t=" + rutaTaskByLesson[id] : "/ruta"}
-            >
-              <Route size={16} /> Practicar esto en la ruta
-            </Link>
-          </p>
+          <nav aria-label="Práctica relacionada">
+            {related.length > 0
+              ? related.map((task, index) => (
+                <p key={task.id}><Link className="textLink" href={"/ruta?t=" + task.id}>
+                  <Route size={16} /> {index === 0 ? "Practicar esto en la ruta" : "Practicar"} · {task.id} {task.title}
+                </Link></p>
+              ))
+              : <Link className="textLink" href="/ruta">Explorar la ruta</Link>}
+          </nav>
           <ReadingMark id={id} />
           <div className="pager">
             {prev && (
