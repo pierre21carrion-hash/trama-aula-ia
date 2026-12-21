@@ -1,3 +1,5 @@
+import { legacyToolSchema, rutaByteLimit, rutaStateSchema } from "./ruta-schema";
+
 export type RutaActivity = {
   id: string;
   unit: string;
@@ -108,55 +110,26 @@ export const emptyRutaState: RutaState = {
 export const RUTA_STORAGE_KEY = "trama-ruta-v1";
 export const RUTA_BACKUP_KEY = "trama-ruta-respaldo";
 
-type LegacyTool = {
-  type?: string;
-  task?: string;
-  modality?: string;
-  chat?: string;
-  humanReview?: string;
-  updatedAt?: string;
-};
-
-/**
- * Parses local (or synced) state. Migrates the Unidad 1 prototype shape
- * (version 1, single `tool`) into version 2 without losing progress.
- * Returns null when the payload is unusable so callers can keep a backup.
- */
+/** Only the absence of a key represents a fresh notebook. */
 export function parseRutaState(raw: string | null): RutaState | null {
-  if (!raw) return emptyRutaState;
+  if (raw === null) return emptyRutaState;
+  if (!raw || raw.length > rutaByteLimit || new Blob([raw]).size > rutaByteLimit) return null;
   try {
-    const data = JSON.parse(raw) as Record<string, unknown>;
-    if (data.version !== 1 && data.version !== 2) return null;
-    const toolPieces: Record<string, ToolPiece> = {
-      ...((data.toolPieces as Record<string, ToolPiece>) ?? {}),
-    };
-    const legacy = data.tool as LegacyTool | undefined;
-    if (legacy?.updatedAt && !toolPieces.U1) {
-      toolPieces.U1 = {
-        fields: {
-          type: legacy.type ?? "",
-          "0": legacy.task ?? "",
-          "1": legacy.modality ?? "",
-          "2": legacy.chat ?? "",
-          "3": legacy.humanReview ?? "",
-        },
-        checks: [],
-        updatedAt: legacy.updatedAt,
-      };
+    let data = JSON.parse(raw);
+    if (data?.version === 1) {
+      const { tool, ...old } = data;
+      const legacy = legacyToolSchema.optional().parse(tool);
+      data = { ...emptyRutaState, ...old, version: 2 };
+      if (legacy?.updatedAt && !data.toolPieces.U1) {
+        data.toolPieces.U1 = {
+          fields: { type: legacy.type ?? "", "0": legacy.task ?? "",
+            "1": legacy.modality ?? "", "2": legacy.chat ?? "", "3": legacy.humanReview ?? "" },
+          checks: [], updatedAt: legacy.updatedAt,
+        };
+      }
     }
-    return {
-      version: 2,
-      profile: data.profile as RutaState["profile"],
-      onboarded: Boolean(data.onboarded),
-      results: (data.results as RutaState["results"]) ?? {},
-      toolPieces,
-      quizResults: (data.quizResults as RutaState["quizResults"]) ?? {},
-      practiceDays: Array.isArray(data.practiceDays)
-        ? (data.practiceDays as string[])
-        : [],
-      resume: data.resume as RutaState["resume"],
-      updatedAt: data.updatedAt as string | undefined,
-    };
+    const parsed = rutaStateSchema.safeParse(data);
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
@@ -290,12 +263,28 @@ export function expectedOrder(criterion: string): string[] {
   return arrows.split(/→|->/).map((part) => part.trim().toLowerCase());
 }
 
-export function expectedSequence(criterion: string): string[] {
-  return criterion
-    .replace(/\s*\((?:nota|checklist)[^)]*\)\s*$/i, "")
-    .split("/")
-    .map((part) => part.trim())
-    .filter(Boolean);
+/** Check complete words from the authored criterion, preserving literal bank entries. */
+export function correctFills(activity: RutaActivity, values: string[]): boolean {
+  const answers = values.map(normalize);
+  const criterion = activity.criterion.replace(/\.\s*$/, "")
+    .replace(/\s*\((?:nota|distractor):[^)]*\)$/i, "");
+  if (activity.id === "T3.1-A10") {
+    // The first two blanks describe what to include; the last two describe what to omit.
+    return answers.length === 4 && new Set(answers.slice(0, 2)).size === 2 &&
+      answers.slice(0, 2).every(a => ["relevante", "vigente"].includes(a)) &&
+      [["irrelevantes", "ruido"], ["sensibles", "privados"]].every(group =>
+        answers.slice(2).some(a => group.includes(a)));
+  }
+  const checklist = criterion.includes("[ ]");
+  const groups = checklist
+    ? parseChecklist(criterion).map(item => item.replace(/^[^:]+:\s*/, ""))
+    : criterion.split(/\s+\/\s+/);
+  if (parseBank(activity.prompt).length)
+    return groups.length === answers.length && groups.every((word, i) => normalize(word) === answers[i]);
+  const alternatives = (group: string) => group.split(/[()/]|\bo\s+/)
+    .map(normalize).filter(Boolean);
+  if (answers.length === 1) return groups.flatMap(alternatives).includes(answers[0]);
+  return groups.length === answers.length && groups.every((group, i) => alternatives(group).includes(answers[i]));
 }
 
 /**

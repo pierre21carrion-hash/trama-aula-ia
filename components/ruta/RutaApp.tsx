@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import contentJson from "@/content/ruta/etapa-1.json";
+import { useCourse } from "@/components/store";
+import { reconcileRuta, rutaStorageKey } from "@/lib/ruta-sync";
 import { account } from "@/lib/account";
 import {
   RUTA_BACKUP_KEY,
@@ -32,7 +34,7 @@ import {
   expectedLetter,
   expectedOrder,
   expectedPairs,
-  expectedSequence,
+  correctFills,
   isDue,
   masteryLabel,
   nextIntervalDays,
@@ -52,6 +54,7 @@ import {
   type RutaTask,
   type RutaUnit,
 } from "@/lib/ruta";
+import { rutaByteLimit } from "@/lib/ruta-schema";
 import Nudo, { type NudoState } from "./Nudo";
 
 const content = contentJson as unknown as RutaContent;
@@ -158,6 +161,12 @@ function dueActivities(state: RutaState): QueueItem[] {
 }
 
 export default function RutaApp() {
+  const { owner } = useCourse();
+  const storageKey = rutaStorageKey(RUTA_STORAGE_KEY, owner);
+  const backupKey = rutaStorageKey(RUTA_BACKUP_KEY, owner);
+  const preserveStorage = useRef(false);
+  const [retry, setRetry] = useState(0);
+  const [remoteCopy, setRemoteCopy] = useState<RutaState | null>(null);
   const [state, setState] = useState<RutaState>(emptyRutaState);
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<View>("welcome");
@@ -172,7 +181,9 @@ export default function RutaApp() {
   const [warning, setWarning] = useState("");
   const [sync, setSync] = useState<SyncStatus>("local");
   const revision = useRef<number | null>(null);
-  const syncReady = useRef(false);
+  const [syncReady, setSyncReady] = useState(false);
+  const acknowledged = useRef<RutaState | null>(null);
+  const saving = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -181,14 +192,18 @@ export default function RutaApp() {
   }, []);
 
   useEffect(() => {
-    const raw = window.localStorage.getItem(RUTA_STORAGE_KEY);
-    const saved = parseRutaState(raw);
-    let initial = saved ?? emptyRutaState;
-    if (saved === null && raw) {
-      window.localStorage.setItem(RUTA_BACKUP_KEY, raw);
-      setWarning(
-        "Tu avance guardado estaba dañado. Conservé una copia de respaldo en este navegador.",
-      );
+    let initial = emptyRutaState;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const saved = parseRutaState(raw);
+      if (saved) initial = saved;
+      else if (raw !== null) {
+        window.localStorage.setItem(backupKey, raw);
+        setWarning("Tu avance guardado estaba dañado. Conservé una copia de respaldo en este navegador.");
+      }
+    } catch {
+      preserveStorage.current = true;
+      setWarning("No pude leer o respaldar el avance local. Descarga una copia antes de salir.");
     }
     setState(initial);
     setLoaded(true);
@@ -227,7 +242,7 @@ export default function RutaApp() {
     } else if (initial.onboarded) setView("map");
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== RUTA_STORAGE_KEY || !event.newValue) return;
+      if (event.key !== storageKey || !event.newValue) return;
       const next = parseRutaState(event.newValue);
       if (next) setState(next);
     };
@@ -237,9 +252,9 @@ export default function RutaApp() {
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || preserveStorage.current) return;
     try {
-      window.localStorage.setItem(RUTA_STORAGE_KEY, serializeRutaState(state));
+      window.localStorage.setItem(storageKey, serializeRutaState(state));
     } catch {
       setWarning(
         "No se pudo guardar en este navegador. Descarga una copia desde Mi avance en la ruta.",
@@ -247,77 +262,85 @@ export default function RutaApp() {
     }
   }, [state, loaded]);
 
-  // Optional per-student sync through /api/ruta. Local stays authoritative
-  // offline; a 503 (not activated yet) or no session simply keeps local mode.
   useEffect(() => {
-    if (!loaded || !account || syncReady.current) return;
+    if (!loaded || !account || !owner) return;
     const client = account;
-    let cancelled = false;
-    (async () => {
-      const session = (await client.auth.getSession()).data.session;
-      if (!session || cancelled) return;
+    const abort = new AbortController();
+    const connect = async () => {
+      setSyncReady(false);
+      setRemoteCopy(null);
       setSync("syncing");
-      try {
-        const response = await fetch("/api/ruta", {
-          headers: { authorization: `Bearer ${session.access_token}` },
-          cache: "no-store",
-        });
-        if (response.status === 503) return setSync("pending");
-        if (!response.ok) return setSync("pending");
-        const data = await response.json();
-        revision.current = data.revision ?? 0;
-        const local = stateRef.current;
-        const localEmpty = !local.onboarded && Object.keys(local.results).length === 0;
-        if (data.state && localEmpty) {
-          const remote = parseRutaState(JSON.stringify(data.state));
-          if (remote) setState(remote);
-          setSync("synced");
-        } else {
-          await pushState(session.access_token, local);
-        }
-        syncReady.current = true;
-      } catch {
-        setSync("pending");
+      const session = (await client.auth.getSession()).data.session;
+      if (session?.user.id !== owner || abort.signal.aborted) return;
+      const response = await fetch("/api/ruta", {
+        headers: { authorization: `Bearer ${session.access_token}` },
+        cache: "no-store", signal: abort.signal,
+      });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (abort.signal.aborted) return;
+      const remote = data.state === null ? null : parseRutaState(JSON.stringify(data.state));
+      if ((!remote && data.state !== null) || !Number.isSafeInteger(data.revision)) throw Error();
+      revision.current = data.revision;
+      const local = stateRef.current;
+      const action = reconcileRuta(local, remote);
+      if (action === "conflict") {
+        setRemoteCopy(remote);
+        setSync("conflict");
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
+      if (action === "download" && remote) {
+        acknowledged.current = remote;
+        setState(remote);
+        if (remote.onboarded) setView(current => current === "welcome" ? "map" : current);
+      } else {
+        acknowledged.current = action === "equal" ? local : null;
+      }
+      setSyncReady(true);
+      setSync("synced");
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
-
-  const pushState = async (token: string, snapshot: RutaState) => {
-    if (revision.current === null) return;
-    const response = await fetch("/api/ruta", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ revision: revision.current, state: snapshot }),
-    });
-    if (response.status === 409) return setSync("conflict");
-    if (!response.ok) return setSync("pending");
-    const data = await response.json();
-    revision.current = data.revision;
-    setSync("synced");
-  };
+    connect().catch(() => { if (!abort.signal.aborted) setSync("pending"); });
+    return () => abort.abort();
+  }, [owner, loaded, retry]);
 
   useEffect(() => {
-    if (!loaded || !syncReady.current || !account) return;
+    if (!account || !owner || !syncReady || acknowledged.current === state) return;
     const client = account;
-    const timer = setTimeout(async () => {
-      const session = (await client.auth.getSession()).data.session;
-      if (session) {
+    const save = async () => {
+      if (saving.current) return;
+      saving.current = true;
+      try {
         setSync("syncing");
-        pushState(session.access_token, stateRef.current).catch(() =>
-          setSync("pending"),
-        );
+        while (acknowledged.current !== stateRef.current) {
+          const snapshot = stateRef.current;
+          const session = (await client.auth.getSession()).data.session;
+          if (session?.user.id !== owner) throw Error();
+          const response = await fetch("/api/ruta", {
+            method: "POST",
+            headers: { authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ revision: revision.current, state: snapshot }),
+          });
+          if (response.status === 409) {
+            setSyncReady(false);
+            setRetry(value => value + 1);
+            return;
+          }
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          revision.current = data.revision;
+          acknowledged.current = snapshot;
+        }
+        setSync("synced");
+      } catch {
+        setSyncReady(false);
+        setSync("pending");
+      } finally {
+        saving.current = false;
       }
-    }, 1200);
+    };
+    const timer = setTimeout(() => void save(), 1200);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, loaded]);
+  }, [owner, state, syncReady]);
 
   const record = useCallback(
     (
@@ -388,8 +411,9 @@ export default function RutaApp() {
 
   const totalDone = allActivities.filter((a) => state.results[a.id]).length;
   const due = useMemo(() => dueActivities(state), [state]);
-  const nextTask =
-    allTasks.find((t) => taskDone(t, state) < 10) ?? allTasks[allTasks.length - 1];
+  const resumedTask = state.resume && taskById.get(state.resume.taskId);
+  const nextTask = resumedTask && taskDone(resumedTask, state) < resumedTask.activities.length
+    ? resumedTask : allTasks.find((t) => taskDone(t, state) < 10) ?? allTasks[allTasks.length - 1];
 
   if (!loaded)
     return (
@@ -440,6 +464,27 @@ export default function RutaApp() {
           {warning}
         </p>
       )}
+
+      {owner && sync === "pending" && <button className="ruta-secondary"
+        onClick={() => setRetry(value => value + 1)}>Reintentar sincronización</button>}
+      {owner && remoteCopy && <section className="ruta-warning">
+        <p>La cuenta y este navegador tienen avances distintos. Descarga la copia local antes de elegir.</p>
+        <button className="ruta-secondary" onClick={() => setView("progress")}>Ver mi copia local</button>
+        <button className="ruta-secondary" onClick={() => {
+          try {
+            localStorage.setItem(backupKey, serializeRutaState(stateRef.current));
+          } catch {
+            setWarning("No se pudo guardar el respaldo. Descarga una copia antes de continuar.");
+            return;
+          }
+          acknowledged.current = remoteCopy; setState(remoteCopy); setRemoteCopy(null);
+          setView(remoteCopy.onboarded ? "map" : "welcome");
+          setSyncReady(true); setSync("synced");
+        }}>Usar el avance de la cuenta</button>
+        <button className="ruta-secondary" onClick={() => {
+          acknowledged.current = null; setRemoteCopy(null); setSyncReady(true);
+        }}>Guardar mi copia local en la cuenta</button>
+      </section>}
 
       {view === "welcome" && (
         <section className="ruta-hero">
@@ -641,7 +686,7 @@ export default function RutaApp() {
           dueCount={due.length}
           onReview={startReview}
           onImport={(next) => applyState(next)}
-          onMap={() => setView("map")}
+          onMap={() => setView(state.onboarded ? "map" : "welcome")}
         />
       )}
     </div>
@@ -784,6 +829,32 @@ function PathConnector({
   );
 }
 
+function useSheetFocus(open: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sheet = ref.current;
+    if (!open || !sheet) return;
+    const previous = document.activeElement;
+    const controls = sheet.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)");
+    controls[0]?.focus();
+    function keepFocus(event: KeyboardEvent) {
+      if (event.key !== "Tab") return;
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first?.focus();
+      }
+    }
+    sheet.addEventListener("keydown", keepFocus);
+    return () => {
+      sheet.removeEventListener("keydown", keepFocus);
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [open]);
+  return ref;
+}
+
 function MapView({
   state,
   totalDone,
@@ -812,6 +883,7 @@ function MapView({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selected]);
+  const sheetRef = useSheetFocus(!!selected);
   const selectedUnit = selected ? unitById.get(selected.unit) : undefined;
   return (
     <section className="ruta-map">
@@ -990,6 +1062,8 @@ function MapView({
           <div
             className="ruta-sheet ruta-node-sheet"
             role="dialog"
+            ref={sheetRef}
+            aria-modal="true"
             aria-label={`${selected.id} ${selected.title}`}
             onClick={(event) => event.stopPropagation()}
           >
@@ -1153,6 +1227,7 @@ function Session({
   const [hintUsed, setHintUsed] = useState(false);
   const [sheet, setSheet] = useState<"hint" | "example" | null>(null);
   const [confidence, setConfidence] = useState<Confidence | undefined>();
+  const recorded = useRef(false);
   const [answer, setAnswer] = useState("");
   const [ready, setReady] = useState(false);
   const [checker, setChecker] = useState<(() => boolean) | null>(null);
@@ -1165,6 +1240,7 @@ function Session({
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
+  const sheetRef = useSheetFocus(!!sheet);
   const nudoState: NudoState =
     feedback?.kind === "correct"
       ? "celebra"
@@ -1177,10 +1253,11 @@ function Session({
             : "piensa";
 
   const check = () => {
-    if (!checker) return;
+    if (!checker || recorded.current) return;
     const nextAttempts = attempts + 1;
     setAttempts(nextAttempts);
     if (checker()) {
+      recorded.current = true;
       setFeedback({ kind: "correct", title: "Bien. Esa decisión tiene criterio." });
       onRecord(activity, "correct", {
         attempts: nextAttempts,
@@ -1196,6 +1273,8 @@ function Session({
     }
   };
   const continueReview = () => {
+    if (recorded.current) return;
+    recorded.current = true;
     onRecord(activity, "review", {
       attempts: Math.max(attempts, 1),
       hintUsed,
@@ -1306,6 +1385,8 @@ function Session({
           <div
             className="ruta-sheet"
             role="dialog"
+            ref={sheetRef}
+            aria-modal="true"
             aria-label={sheet === "hint" ? "Pista" : "Idea clave"}
             onClick={(event) => event.stopPropagation()}
           >
@@ -1747,52 +1828,12 @@ function CompleteActivity({ activity, locked, onChange }: BodyProps) {
   const text = promptWithoutBank(activity.prompt);
   const parts = text.split(/_{3,}/);
   const blanks = Math.max(parts.length - 1, 1);
-  const checklist = parseChecklist(activity.criterion);
-  const expected = activity.criterion.includes("[ ]")
-    ? checklist.map((item) => {
-        const colon = item.indexOf(":");
-        return (colon >= 0 ? item.slice(colon + 1) : item).trim();
-      })
-    : expectedSequence(activity.criterion);
   const [fills, setFills] = useState<string[]>(Array(blanks).fill(""));
   const update = (next: string[]) => {
     setFills(next);
     onChange(
       next.every((value) => value.trim().length > 0),
-      () => {
-        if (blanks === 1 && expected.length > 1) {
-          return expected.some(
-            (option) =>
-              normalize(option).includes(normalize(next[0])) ||
-              normalize(next[0]).includes(normalize(option)),
-          );
-        }
-        const optionsFor = (group: string) =>
-          group
-            .split(/[/()]/)
-            .map(normalize)
-            .filter(Boolean);
-        // Criterio en menos grupos que huecos (p. ej. T3.1-A10): cada
-        // hueco acepta cualquier término del criterio, sin inventar orden.
-        if (expected.length < blanks) {
-          const allOptions = expected.flatMap(optionsFor);
-          return next.every((value) =>
-            allOptions.some(
-              (option) =>
-                normalize(value) === option ||
-                option.includes(normalize(value)) ||
-                normalize(value).includes(option),
-            ),
-          );
-        }
-        return next.every((value, index) => {
-          const options = optionsFor(expected[index] ?? "");
-          return options.some(
-            (option) =>
-              normalize(value) === option || option.includes(normalize(value)),
-          );
-        });
-      },
+      () => correctFills(activity, next),
       next.join(" / "),
     );
   };
@@ -1821,6 +1862,7 @@ function CompleteActivity({ activity, locked, onChange }: BodyProps) {
                 ) : (
                   <input
                     disabled={locked}
+                    maxLength={200}
                     value={fills[index]}
                     aria-label={`Hueco ${index + 1}`}
                     autoComplete="off"
@@ -1920,6 +1962,7 @@ function OpenActivity({
           <label className="ruta-textarea-label">
             {labels.write}
             <textarea
+            maxLength={4000}
               disabled={locked}
               value={text}
               rows={4}
@@ -2041,6 +2084,7 @@ function QuizSession({
         <label className="ruta-textarea-label">
           Tu respuesta
           <textarea
+            maxLength={4000}
             value={text}
             rows={3}
             placeholder="Escríbela sin mirar…"
@@ -2120,7 +2164,7 @@ function ToolBuilder({
       : Array(checkpoint.checklist?.length ?? 0).fill(false),
   );
   const [savedNow, setSavedNow] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyNotice, setCopyNotice] = useState("");
 
   useEffect(() => {
     const piece = state.toolPieces[unit.id];
@@ -2205,6 +2249,7 @@ function ToolBuilder({
         <label key={index} className="ruta-field">
           {label}
           <textarea
+            maxLength={4000}
             rows={2}
             value={fields[String(index)] ?? ""}
             placeholder="Escríbelo con tus datos, sin datos sensibles reales…"
@@ -2238,17 +2283,21 @@ function ToolBuilder({
           Pieza guardada en este navegador. Sal y vuelve: seguirá aquí.
         </p>
       )}
-      {copied && (
+      {copyNotice && (
         <p className="ruta-saved" role="status">
-          Ficha completa copiada en Markdown.
+          {copyNotice}
         </p>
       )}
       <div className="ruta-bottom-bar ruta-bottom-bar-static">
         <button
           className="ruta-secondary"
           onClick={async () => {
-            await navigator.clipboard?.writeText(markdown());
-            setCopied(true);
+            try {
+              await navigator.clipboard.writeText(markdown());
+              setCopyNotice("Ficha completa copiada en Markdown.");
+            } catch {
+              setCopyNotice("No se pudo copiar. Revisa el permiso del portapapeles y vuelve a intentarlo.");
+            }
           }}
         >
           <Copy size={16} strokeWidth={1.8} /> Copiar ficha
@@ -2287,6 +2336,8 @@ function ProgressView({
   onImport: (state: RutaState) => void;
   onMap: () => void;
 }) {
+  const [importNotice, setImportNotice] = useState("");
+  const [candidate, setCandidate] = useState<RutaState | null>(null);
   const results = allActivities
     .map((a) => state.results[a.id])
     .filter(Boolean);
@@ -2315,7 +2366,7 @@ function ProgressView({
     syncing: "Sincronizando con tu cuenta…",
     synced: "Sincronizado con tu cuenta",
     pending: "En este navegador; la sincronización aún no está activa",
-    conflict: "Hay cambios en otro equipo: recarga para continuar",
+    conflict: "Hay dos copias distintas. Elige cuál conservar",
   };
   const exportCopy = () => {
     const blob = new Blob([serializeRutaState(state)], {
@@ -2407,12 +2458,29 @@ function ProgressView({
             className="ruta-file-input"
             onChange={async (event) => {
               const file = event.target.files?.[0];
+              event.currentTarget.value = "";
+              setCandidate(null);
+              setImportNotice("");
               if (!file) return;
-              const parsed = parseRutaState(await file.text());
-              if (parsed) onImport(parsed);
+              try {
+                if (file.size > rutaByteLimit) throw Error();
+                const parsed = parseRutaState(await file.text());
+                if (!parsed) throw Error();
+                setCandidate(parsed);
+              } catch {
+                setImportNotice("Copia incompatible. Tu avance sigue intacto.");
+              }
             }}
           />
         </label>
+        {candidate && <div>
+          <p>Esta copia reemplazará tu avance de Ruta. Puedes descargar el actual antes de continuar.</p>
+          <button className="ruta-primary" onClick={() => {
+            onImport(candidate); setCandidate(null); setImportNotice("Copia restaurada.");
+          }}>Confirmar restauración</button>
+          <button className="ruta-secondary" onClick={() => setCandidate(null)}>Cancelar</button>
+        </div>}
+        {importNotice && <p role="status">{importNotice}</p>}
         <button className="ruta-secondary" onClick={onMap}>
           Volver al camino
         </button>

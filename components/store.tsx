@@ -28,6 +28,7 @@ type Value = Snapshot & {
   ready: boolean;
   warning: string;
   email: string | null;
+  owner: string | null;
   logout: () => Promise<void>;
   update: (id: string, change: (v: Entry) => Entry) => void;
   examine: (m: number, a: number[]) => Promise<number>;
@@ -255,6 +256,7 @@ function Notebook({
         ...state,
         ready,
         warning,
+        owner: session?.user.id ?? null,
         email: session?.user.email ?? null,
         update,
         examine,
