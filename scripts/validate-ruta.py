@@ -32,6 +32,11 @@ def main() -> int:
     check([u["id"] for u in units] == [f"U{i}" for i in range(1, 6)],
           "IDs de unidad no son U1..U5 en orden")
 
+    course = json.loads((DEFAULT.parents[1] / "course.json").read_text(encoding="utf-8"))
+    lessons = [lesson["id"] for module in course for lesson in module["lessons"]]
+    check(len(lessons) == len(set(lessons)) == 63, "Biblioteca: se esperan 63 lecciones únicas")
+    task_ids = {task["id"] for unit in units for task in unit["tasks"]}
+
     all_ids: list[str] = []
     n_tasks = n_acts = n_quiz_items = 0
     for unit in units:
@@ -55,6 +60,7 @@ def main() -> int:
             for item in quiz["items"]:
                 n_quiz_items += 1
                 all_ids.append(item["id"])
+                check(item.get("sourceTask") in task_ids, f"{item['id']}: tarea fuente desconocida")
                 check(bool(item.get("prompt")) and bool(item.get("answer")),
                       f"{item['id']}: ítem sin prompt/respuesta")
                 check(item.get("hintAllowed") is False,
@@ -65,6 +71,8 @@ def main() -> int:
             all_ids.append(task["id"])
             check(task["unit"] == unit["id"], f"{task['id']}: unidad no coincide")
             check(bool(task.get("sourceLesson")), f"{task['id']}: falta sourceLesson")
+            for source in task["sourceLesson"].split(","):
+                check(source.strip() in lessons, f"{task['id']}: lección inexistente {source}")
             acts = task["activities"]
             check(len(acts) == 10, f"{task['id']}: {len(acts)} actividades != 10")
             check([a["code"] for a in acts] == [f"A{i:02d}" for i in range(1, 11)],
@@ -72,6 +80,11 @@ def main() -> int:
             for a in acts:
                 n_acts += 1
                 all_ids.append(a["id"])
+                check(a["task"] == task["id"] and a["unit"] == unit["id"],
+                      f"{a['id']}: está en otra tarea o unidad")
+                check(a["sourceLesson"] == task["sourceLesson"], f"{a['id']}: lección inconsistente")
+                for source in re.findall(r"T\d+\.\d+", a.get("interleavesFrom", "") + " " + a.get("reviewTarget", "")):
+                    check(source in task_ids, f"{a['id']}: referencia inexistente {source}")
                 m = ACT_ID_RE.match(a["id"])
                 check(bool(m), f"{a['id']}: ID con formato inesperado")
                 if m:

@@ -35,8 +35,12 @@ test("Volver al camino conserva la entrada de un estudiante nuevo", async ({ pag
 });
 
 test("Completar conserva opciones literales y rechaza fragmentos", async ({ page }) => {
+  const results = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [
+    "T1.5-A0" + (index + 1),
+    { status: "correct", attempts: 1, hintUsed: false, updatedAt: new Date().toISOString() },
+  ]));
   await page.addInitScript(state => localStorage.setItem("trama-ruta-v1", JSON.stringify(state)),
-    { ...emptyRutaState, onboarded: true });
+    { ...emptyRutaState, onboarded: true, results });
   await page.goto("/ruta?a=T1.5-A03");
   for (const word of ["gratuito", "$20/mes", "Teams/Business"])
     await page.getByRole("button", { name: word, exact: true }).click();
@@ -76,4 +80,70 @@ test("Dos cuentas y el invitado mantienen copias independientes", async () => {
   expect(reconcileRuta(local, remote)).toBe("conflict");
   expect(reconcileRuta(emptyRutaState, remote)).toBe("download");
   expect(reconcileRuta(remote, remote)).toBe("equal");
+});
+
+test("Un enlace adelantado abre la primera pendiente sin acreditar avance", async ({ page }) => {
+  await page.addInitScript(state => localStorage.setItem("trama-ruta-v1", JSON.stringify(state)),
+    { ...emptyRutaState, onboarded: true });
+  await page.goto("/ruta?a=T5.1-A10");
+  await expect(page.getByRole("region", { name: /^T5.1-A01 / })).toBeVisible();
+  await page.getByRole("button", { name: "Salir al mapa" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Tu camino completo" })).toBeVisible();
+  await expect(page.getByText("0 de 250 actividades · Por empezar")).toBeVisible();
+});
+
+test("Los indicadores de avance comunican su valor", async ({ page }) => {
+  await page.addInitScript(state => localStorage.setItem("trama-ruta-v1", JSON.stringify(state)),
+    { ...emptyRutaState, onboarded: true });
+  for (const [url, value] of [["/ruta","0"], ["/ruta?a=T1.1-A01","1"], ["/ruta?quiz=U1","1"]]) {
+    await page.goto(url);
+    await expect(page.getByRole("progressbar").first()).toHaveAttribute("aria-valuenow", value);
+  }
+});
+
+test("Sin conexión se guarda una pieza desde la pantalla abierta", async ({ page, context }) => {
+  await page.goto("/ruta?vista=herramienta&pieza=U2");
+  const fields = page.locator(".ruta-tool textarea");
+  await expect(fields.first()).toBeVisible();
+  await context.setOffline(true);
+  for (const field of await fields.all()) await field.fill("Ejemplo local de prueba");
+  await page.getByRole("button", { name: /Guardar pieza 2/ }).click();
+  await expect(page.getByRole("status")).toContainText("Pieza guardada");
+  await context.setOffline(false);
+  await page.reload();
+  await expect(fields.first()).toHaveValue("Ejemplo local de prueba");
+});
+
+test("Una escritura concurrente conserva la copia previa y el borrador", async ({ page }) => {
+  await page.goto("/ruta?vista=herramienta&pieza=U2");
+  const fields = page.locator(".ruta-tool textarea");
+  await expect(fields.first()).toBeVisible();
+  for (const field of await fields.all()) await field.fill("Borrador de la segunda pestaña");
+  await page.evaluate(() => {
+    const disk = JSON.parse(localStorage.getItem("trama-ruta-v1")!);
+    disk.practiceDays = ["2026-12-21"];
+    localStorage.setItem("trama-ruta-v1", JSON.stringify(disk));
+  });
+  await page.getByRole("button", { name: /Guardar pieza 2/ }).click();
+  await expect(page.getByText(/Otra pestaña guardó cambios/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("trama-ruta-v1")!).practiceDays))
+    .toEqual(["2026-12-21"]);
+  await expect(fields.first()).toHaveValue("Borrador de la segunda pestaña");
+});
+
+test("Una respuesta pendiente de prueba corta se puede repasar desde Mi avance", async ({ page }) => {
+  await page.addInitScript(state => {
+    if (!localStorage.getItem("trama-ruta-v1")) localStorage.setItem("trama-ruta-v1", JSON.stringify(state));
+  }, { ...emptyRutaState, onboarded: true, quizResults: {
+    "U5-Q03": { status: "review", updatedAt: new Date().toISOString() },
+  } });
+  await page.goto("/ruta?vista=progreso");
+  await page.getByRole("button", { name: /Repasar prueba corta de la Unidad 5/ }).click();
+  await expect(page.getByText("1/1", { exact: true })).toBeVisible();
+  await page.getByLabel("Tu respuesta").fill("Mi respuesta de repaso");
+  await page.getByRole("button", { name: "Contrastar" }).click();
+  await page.getByRole("button", { name: "La tenía" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("trama-ruta-v1")!).quizResults["U5-Q03"].status)).toBe("correct");
 });

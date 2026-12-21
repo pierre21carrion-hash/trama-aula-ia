@@ -39,6 +39,11 @@ async function seedOnboarded(page: Page, extra: Record<string, unknown> = {}) {
   });
 }
 
+async function seedCompletedForReplay(page: Page) {
+  const result = { status: "correct", attempts: 1, hintUsed: false, updatedAt: new Date().toISOString() };
+  await seedOnboarded(page, { results: Object.fromEntries(activities.map(a => [a.id, result])) });
+}
+
 async function expectNoPageScroll(page: Page) {
   const metrics = await page.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
@@ -186,7 +191,7 @@ test("Móvil: las 25 tareas de la Etapa 1 abren en pantalla fija", async ({ page
 });
 
 test("Móvil: cada familia de interacción y la actividad más larga, sin scroll", async ({ page }) => {
-  await seedOnboarded(page);
+  await seedCompletedForReplay(page);
   await page.setViewportSize({ width: 360, height: 740 });
   const samples = [
     "T1.1-A01", // Clasificar
@@ -313,7 +318,7 @@ test("Integración: portada con dos caminos, enlaces cruzados y progreso", async
 });
 
 test("Móvil: clasificar y emparejar sin scroll interno", async ({ page }) => {
-  await seedOnboarded(page);
+  await seedCompletedForReplay(page);
   await page.setViewportSize({ width: 360, height: 740 });
   for (const id of ["T1.1-A01", "T1.1-A02"]) {
     await page.goto(`/ruta?a=${id}`);
@@ -326,7 +331,7 @@ test("Móvil: clasificar y emparejar sin scroll interno", async ({ page }) => {
 });
 
 test("Móvil: las 250 actividades abren sin scroll de página", async ({ page }) => {
-  await seedOnboarded(page);
+  await seedCompletedForReplay(page);
   await page.setViewportSize({ width: 360, height: 740 });
   for (const activity of activities) {
     await page.goto(`/ruta?a=${activity.id}`);

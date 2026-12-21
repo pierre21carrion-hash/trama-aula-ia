@@ -138,6 +138,13 @@ const taskCorrect = (task: RutaTask, state: RutaState) =>
 const unitDone = (unit: RutaUnit, state: RutaState) =>
   unit.tasks.reduce((sum, t) => sum + taskDone(t, state), 0);
 
+function taskStart(task: RutaTask, state: RutaState, requested?: string) {
+  const pending = task.activities.findIndex(a => !state.results[a.id]);
+  const selected = task.activities.findIndex(a => a.id === requested);
+  if (selected >= 0 && (pending < 0 || selected <= pending)) return selected;
+  return Math.max(0, pending);
+}
+
 function dueActivities(state: RutaState): QueueItem[] {
   const due = allActivities
     .filter((a) => state.results[a.id] && isDue(state.results[a.id]))
@@ -165,6 +172,13 @@ export default function RutaApp() {
   const storageKey = rutaStorageKey(RUTA_STORAGE_KEY, owner);
   const backupKey = rutaStorageKey(RUTA_BACKUP_KEY, owner);
   const preserveStorage = useRef(false);
+  const diskText = useRef<string | null>(null);
+  const diskState = useRef(emptyRutaState);
+  const pauseForConflict = useCallback(() => {
+    preserveStorage.current = true;
+    setWarning("Otra pestaña guardó cambios. Tu borrador sigue aquí. Descárgalo desde Mi progreso antes de recargar.");
+  }, []);
+
   const [retry, setRetry] = useState(0);
   const [remoteCopy, setRemoteCopy] = useState<RutaState | null>(null);
   const [state, setState] = useState<RutaState>(emptyRutaState);
@@ -175,6 +189,7 @@ export default function RutaApp() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
   const [queueMode, setQueueMode] = useState<"task" | "review">("task");
+  const [quizReview, setQuizReview] = useState(false);
   const [quizUnitId, setQuizUnitId] = useState("U1");
   const [toolUnitId, setToolUnitId] = useState("U1");
   const [completedUnitId, setCompletedUnitId] = useState<string | undefined>();
@@ -195,6 +210,7 @@ export default function RutaApp() {
     let initial = emptyRutaState;
     try {
       const raw = window.localStorage.getItem(storageKey);
+      diskText.current = raw;
       const saved = parseRutaState(raw);
       if (saved) initial = saved;
       else if (raw !== null) {
@@ -205,6 +221,7 @@ export default function RutaApp() {
       preserveStorage.current = true;
       setWarning("No pude leer o respaldar el avance local. Descarga una copia antes de salir.");
     }
+    diskState.current = initial;
     setState(initial);
     setLoaded(true);
     const params = new URLSearchParams(window.location.search);
@@ -214,6 +231,7 @@ export default function RutaApp() {
     const quiz = params.get("quiz");
     const pieza = params.get("pieza");
     if (quiz && openUnitIds.has(quiz) && initial.onboarded) {
+      setQuizReview(params.get("repaso") === "1");
       setQuizUnitId(quiz);
       setView("quiz");
     } else if (vista === "herramienta") {
@@ -229,22 +247,30 @@ export default function RutaApp() {
           ? taskById.get(taskParam)
           : undefined;
       if (task && openUnitIds.has(task.unit)) {
-        const start = activity
-          ? task.activities.findIndex((a) => a.id === activity.id)
-          : task.activities.findIndex((a) => !initial.results[a.id]);
+        const start = taskStart(task, initial, activity?.id);
         setQueue(task.activities.map((a) => ({ activity: a, task })));
-        setQueueIndex(start === -1 ? 0 : start);
+        setQueueIndex(start);
         setQueueMode("task");
         setView("session");
       } else {
         setView("map");
       }
+    } else if (initial.onboarded && vista === "repaso") {
+      const items = dueActivities(initial).slice(0, 12);
+      setQueue(items); setQueueMode("review");
+      setView(items.length ? "session" : "review-empty");
     } else if (initial.onboarded) setView("map");
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== storageKey || !event.newValue) return;
-      const next = parseRutaState(event.newValue);
-      if (next) setState(next);
+      if (event.key !== storageKey || preserveStorage.current) return;
+      const raw = localStorage.getItem(storageKey);
+      if (raw === diskText.current) return;
+      if (stateRef.current !== diskState.current) return pauseForConflict();
+      const next = parseRutaState(raw);
+      if (!next) return pauseForConflict();
+      diskText.current = raw;
+      diskState.current = next;
+      setState(next);
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -253,13 +279,29 @@ export default function RutaApp() {
 
   useEffect(() => {
     if (!loaded || preserveStorage.current) return;
-    try {
-      window.localStorage.setItem(storageKey, serializeRutaState(state));
-    } catch {
-      setWarning(
-        "No se pudo guardar en este navegador. Descarga una copia desde Mi avance en la ruta.",
-      );
-    }
+    let cancelled = false;
+    const save = () => {
+      if (cancelled || preserveStorage.current) return;
+      if (localStorage.getItem(storageKey) !== diskText.current) {
+        if (state !== diskState.current) pauseForConflict();
+        return;
+      }
+      const raw = serializeRutaState(state);
+      if (raw !== diskText.current) localStorage.setItem(storageKey, raw);
+      diskText.current = raw;
+      diskState.current = state;
+    };
+    const persist = async () => {
+      try {
+        if (navigator.locks) await navigator.locks.request(storageKey, save);
+        else save();
+      } catch {
+        preserveStorage.current = true;
+        setWarning("No se pudo guardar en este navegador. Descarga una copia desde Mi progreso.");
+      }
+    };
+    void persist();
+    return () => { cancelled = true; };
   }, [state, loaded]);
 
   useEffect(() => {
@@ -312,6 +354,7 @@ export default function RutaApp() {
       try {
         setSync("syncing");
         while (acknowledged.current !== stateRef.current) {
+          if (preserveStorage.current) throw Error();
           const snapshot = stateRef.current;
           const session = (await client.auth.getSession()).data.session;
           if (session?.user.id !== owner) throw Error();
@@ -382,11 +425,9 @@ export default function RutaApp() {
 
   const startTask = (task: RutaTask, activityId?: string) => {
     if (!openUnitIds.has(task.unit)) return;
-    const start = activityId
-      ? task.activities.findIndex((a) => a.id === activityId)
-      : task.activities.findIndex((a) => !state.results[a.id]);
+    const start = taskStart(task, state, activityId);
     setQueue(task.activities.map((a) => ({ activity: a, task })));
-    setQueueIndex(start === -1 ? 0 : start);
+    setQueueIndex(start);
     setQueueMode("task");
     setView("session");
     window.history.replaceState(null, "", `/ruta?t=${task.id}`);
@@ -394,7 +435,7 @@ export default function RutaApp() {
       ...prev,
       resume: {
         taskId: task.id,
-        activityId: task.activities[start === -1 ? 0 : start].id,
+        activityId: task.activities[start].id,
       },
     }));
   };
@@ -414,6 +455,19 @@ export default function RutaApp() {
   const resumedTask = state.resume && taskById.get(state.resume.taskId);
   const nextTask = resumedTask && taskDone(resumedTask, state) < resumedTask.activities.length
     ? resumedTask : allTasks.find((t) => taskDone(t, state) < 10) ?? allTasks[allTasks.length - 1];
+
+  useEffect(() => {
+    if (!loaded) return;
+    let query: string;
+    if (view === "session" && queue[queueIndex]) {
+      query = queueMode === "review" ? "?vista=repaso" : "?a=" + queue[queueIndex].activity.id;
+    } else if (view === "tool") query = "?vista=herramienta&pieza=" + toolUnitId;
+    else if (view === "quiz") query = "?quiz=" + quizUnitId + (quizReview ? "&repaso=1" : "");
+    else if (view === "progress") query = "?vista=progreso";
+    else if (view === "map" || view === "complete") query = "?vista=mapa";
+    else return;
+    if (window.location.search !== query) window.history.replaceState(null, "", "/ruta" + query);
+  }, [loaded, view, queue, queueIndex, queueMode, toolUnitId, quizUnitId, quizReview]);
 
   if (!loaded)
     return (
@@ -555,11 +609,12 @@ export default function RutaApp() {
                 minutes: profileDraft.minutes ?? "Diez minutos",
               },
             });
-            record(activity, correct ? "correct" : "review", {
-              attempts,
-              hintUsed: false,
-            });
-            setView("map");
+            record(activity, correct ? "correct" : "review", { attempts, hintUsed: false });
+            const params = new URLSearchParams(window.location.search);
+            const requested = activityById.get(params.get("a") ?? "");
+            const task = taskById.get(requested?.task ?? params.get("t") ?? "");
+            if (task) startTask(task, requested?.id);
+            else setView("map");
           }}
         />
       )}
@@ -577,6 +632,7 @@ export default function RutaApp() {
             setView("tool");
           }}
           onQuiz={(unitId) => {
+            setQuizReview(false);
             setQuizUnitId(unitId);
             setView("quiz");
           }}
@@ -591,12 +647,12 @@ export default function RutaApp() {
           total={queue.length}
           mode={queueMode}
           state={state}
-          onExit={() => setView("map")}
+          onExit={() => setView(state.onboarded ? "map" : "welcome")}
           onRecord={record}
           onNext={() => {
             if (queueIndex < queue.length - 1) setQueueIndex(queueIndex + 1);
             else {
-              setCompletedUnitId(queue[queue.length - 1]?.task.unit);
+              setCompletedUnitId(queueMode === "review" ? undefined : queue[queue.length - 1]?.task.unit);
               setView("complete");
             }
           }}
@@ -606,9 +662,10 @@ export default function RutaApp() {
       {view === "quiz" && (
         <QuizSession
           key={quizUnitId}
+          review={quizReview}
           unit={content.units.find((u) => u.id === quizUnitId) ?? content.units[0]}
           state={state}
-          onExit={() => setView("map")}
+          onExit={() => setView(state.onboarded ? "map" : "welcome")}
           onRecord={(itemId, status, answer) =>
             applyState({
               ...stateRef.current,
@@ -627,6 +684,8 @@ export default function RutaApp() {
             })
           }
           onDone={() => {
+            setQueue([]);
+            setQueueMode("task");
             setCompletedUnitId(quizUnitId);
             setView("complete");
           }}
@@ -685,6 +744,11 @@ export default function RutaApp() {
           sync={sync}
           dueCount={due.length}
           onReview={startReview}
+          onQuizReview={unitId => {
+            setQuizReview(true);
+            setQuizUnitId(unitId);
+            setView("quiz");
+          }}
           onImport={(next) => applyState(next)}
           onMap={() => setView(state.onboarded ? "map" : "welcome")}
         />
@@ -893,7 +957,7 @@ function MapView({
         <p className="ruta-progress-label">
           {totalDone} de 250 actividades · {masteryLabel(totalDone, 250)}
         </p>
-        <div className="ruta-progress" aria-label={`${totalDone} de 250 actividades`}>
+        <div className="ruta-progress" role="progressbar" aria-valuenow={totalDone} aria-valuemax={250} aria-label={`${totalDone} de 250 actividades`}>
           <span style={{ width: `${(totalDone / 250) * 100}%` }} />
         </div>
         <div className="ruta-map-actions" aria-label="Acciones de tu ruta">
@@ -1291,7 +1355,7 @@ function Session({
           <X size={20} strokeWidth={1.8} />
         </button>
         <div
-          className="ruta-progress"
+          className="ruta-progress" role="progressbar" aria-valuenow={index + 1} aria-valuemax={total}
           aria-label={`Actividad ${index + 1} de ${total}`}
         >
           <span
@@ -1962,7 +2026,7 @@ function OpenActivity({
           <label className="ruta-textarea-label">
             {labels.write}
             <textarea
-            maxLength={4000}
+              maxLength={4000}
               disabled={locked}
               value={text}
               rows={4}
@@ -2030,24 +2094,30 @@ function OpenActivity({
 
 function QuizSession({
   unit,
+  review,
   state,
   onExit,
   onRecord,
   onDone,
 }: {
   unit: RutaUnit;
+  review: boolean;
   state: RutaState;
   onExit: () => void;
   onRecord: (itemId: string, status: "correct" | "review", answer: string) => void;
   onDone: () => void;
 }) {
-  const items = unit.quiz?.items ?? [];
+  const [items] = useState(() => {
+    const all = unit.quiz?.items ?? [];
+    return review ? all.filter(item => state.quizResults[item.id]?.status === "review") : all;
+  });
   const firstPending = items.findIndex((i) => !state.quizResults[i.id]);
   const [index, setIndex] = useState(firstPending === -1 ? 0 : firstPending);
   const [text, setText] = useState("");
   const [revealed, setRevealed] = useState(false);
   const item = items[index];
-  if (!item) return null;
+  if (!item) return <section className="ruta-focus"><h1>Prueba al día</h1>
+    <button className="ruta-secondary" onClick={onExit}>Volver al camino</button></section>;
   const advance = (status: "correct" | "review") => {
     onRecord(item.id, status, text);
     setText("");
@@ -2061,7 +2131,7 @@ function QuizSession({
         <button className="ruta-icon-button" onClick={onExit} aria-label="Salir al mapa">
           <X size={20} strokeWidth={1.8} />
         </button>
-        <div className="ruta-progress" aria-label={`Ítem ${index + 1} de ${items.length}`}>
+        <div className="ruta-progress" role="progressbar" aria-valuenow={index + 1} aria-valuemax={items.length} aria-label={`Ítem ${index + 1} de ${items.length}`}>
           <span style={{ width: `${(index / items.length) * 100}%` }} />
         </div>
         <span className="ruta-count">
@@ -2326,6 +2396,7 @@ function ProgressView({
   sync,
   dueCount,
   onReview,
+  onQuizReview,
   onImport,
   onMap,
 }: {
@@ -2333,6 +2404,7 @@ function ProgressView({
   sync: SyncStatus;
   dueCount: number;
   onReview: () => void;
+  onQuizReview: (unitId: string) => void;
   onImport: (state: RutaState) => void;
   onMap: () => void;
 }) {
@@ -2407,6 +2479,10 @@ function ProgressView({
         </button>
       )}
 
+      {openUnits.filter(unit => unit.quiz?.items.some(item => state.quizResults[item.id]?.status === "review")).map(unit =>
+        <button className="ruta-secondary" key={unit.id} onClick={() => onQuizReview(unit.id)}>
+          Repasar prueba corta de la Unidad {unit.number}
+        </button>)}
       <h2 className="ruta-section-title">Por unidad</h2>
       <ol className="ruta-list">
         {openUnits.map((unit) => {

@@ -9,6 +9,7 @@ import "./style.css";
 import { Provider } from "@/components/store";
 import { Brand, Header } from "@/components/chrome";
 export const metadata: Metadata = {
+  icons: { icon: "/nudo.webp" },
   metadataBase: new URL("https://trama-aula-ia.vercel.app"),
   title: {
     default: "Trama · Aula de inteligencia artificial",
