@@ -58,22 +58,27 @@ Se retiraron 38 números de cita pegados al final de palabra o paréntesis
 La regla solo actúa tras minúscula o `)`; no toca identificadores (U2, A09,
 T1.1) ni cifras ($20/mes, 15%). El conversor reporta cuántos retiró.
 
-## Pendientes editoriales detectados (texto conservado tal cual)
+## Correcciones editoriales aplicadas (2026-12-20)
 
-1. **Pista de T3.2-A01 revela la respuesta**: la pista dice «Solo queda (c).»
-   y el criterio es «Sobran (a), (b), (d).». Requiere aprobación de Pierre o
-   reescritura de la pista antes de publicar.
-2. **Excepción T4.4-A09**: el criterio dice «Elige B en todos los casos»; en
-   las 5 variantes por área la opción correcta es siempre la B, predecible
-   para quien repita la actividad. Decidir si se varía la posición.
-3. **Cotejo pendiente según la propia fuente**: el documento advierte que el
-   contenido no fue cotejado contra el repositorio publicado, el glosario
-   completo ni el borrador previo de 25 × 4 ejercicios; los `sourceLesson`
-   se tomaron de los encabezados sin verificar contra `content/course.json`.
-4. **Datos con fecha**: precios y privacidad de chats (T1.5 y U5) figuran
-   como «verificados a diciembre de 2026» en la fuente; reverificar antes de
-   publicar.
-5. `keyIdea` solo existe donde la fuente la trae (26 actividades); no se
+El texto sigue siendo fiel a la fuente salvo dos correcciones aprobadas
+para la versión final, aplicadas en el conversor
+(`EDITORIAL_HINTS`/`EDITORIAL_CRITERIA`/`EDITORIAL_SWAP_VARIANTS` en
+`scripts/convert-ruta-docx.py`) para que regenerar produzca el mismo JSON,
+y protegidas por `scripts/validate-ruta.py`:
+
+1. **T3.2-A01**: la pista original («Solo queda (c).») revelaba la
+   respuesta. Ahora guía sin resolver: «Pregúntate qué necesitas para
+   resumir los acuerdos de hoy; lo que no ayuda a decidir sobra.»
+2. **T4.4-A09**: la opción correcta ya no es siempre B; se alternó la
+   posición A/B en las variantes V/N/G con los textos intactos y el
+   criterio indica que la posición varía según el área.
+3. **Precios y privacidad (T1.5 y U5) reverificados** el 2026-12-20 contra
+   fuentes oficiales (OpenAI, Google One, Anthropic): Go 8, Plus 20,
+   Google AI Plus 4,99 y Pro 19,99, Claude Pro 20 dólares/mes en EE. UU.;
+   Temporary Chat con retención de hasta 30 días y feedback con pulgar que
+   puede entrenar aun con el ajuste desactivado. Detalle y enlaces en
+   `docs/ruta-estado.md`. El contenido se mantiene tal cual.
+4. `keyIdea` solo existe donde la fuente la trae (26 actividades); no se
    completó en el resto.
 
 ## Regenerar y validar

@@ -1,26 +1,46 @@
-# Ruta Trama: estado de la primera integración
+# Ruta Trama: estado en el repositorio
 
-Rama de trabajo: `ruta-prototipo-dash`. No publicar ni unir a `main` sin aprobación de Pierre.
+Dirección visual aprobada por Pierre el 2026-12-20: **D, minimalista
+colorido geométrico**. No volver a la skill tipo Apple ni a la paleta
+naranja de la investigación. No usar el verde típico de Duolingo.
 
-## Qué quedó funcionando
+## Qué quedó en esta rama
 
-- `/ruta` con entrada, cuatro preguntas iniciales y primera victoria antes de guardar el perfil.
-- Mapa como camino de la Unidad 1: cinco tareas reales, cincuenta actividades, progreso y estado En camino / Lo tengo.
-- Sesión de una decisión por pantalla con Nudo en estados saluda, señala, piensa, pista, preocupa y celebra.
-- Interacciones según la familia del mega documento: comparar con tarjetas grandes, clasificar en zonas, emparejar, ordenar, completar con banco de palabras o huecos, y actividades abiertas con contraste por criterios.
-- Pistas solo donde la fuente las permite. Las actividades de recuperación no muestran pista.
-- Error explicado sin vidas ni bloqueo: reintentar o seguir marcándola para repaso.
-- Nivel de confianza antes de comprobar.
-- Celebración al cerrar una tarea.
-- Mi herramienta: ficha inicial de la Unidad 1, guardada localmente y copiable en Markdown.
-- Biblioteca libre intacta y enlazada desde la ruta y desde cada tarea a su lección fuente.
-- Contenido completo de Etapa 1 convertido y validado: cinco unidades, veinticinco tareas, doscientas cincuenta actividades, cinco checkpoints y cincuenta ítems de pruebas cortas. Solo la Unidad 1 está abierta para aprobación; las demás se muestran como siguientes pasos aunque sus datos ya existen.
+- Solo la **Unidad 1 abierta**: 5 tareas y 50 actividades reales jugables.
+- Las unidades 2–5 ya tienen datos convertidos y validados
+  (250 actividades en total), pero quedan cerradas como horizonte
+  «Próximamente» hasta que Pierre pruebe esta versión en el
+  repositorio/preview y apruebe abrirlas.
+- Sistema geométrico propio: círculo, cuadrado, triángulo, rombo y
+  semicírculo; una forma y un color por tarea. Ruta de líneas rectas,
+  nodos grandes, mucho aire y Nudo reconstruido con geometría pura.
+- Mapa explorable con scroll; el detalle de cada tarea aparece solo al
+  tocar su nodo, en una hoja simple con objetivo breve y botón
+  Empezar/Continuar.
+- Actividad en pantalla fija sin scroll de página y con pocos elementos:
+  cerrar, progreso, instrucción, interacción grande y botón principal.
+  Nudo aparece solo en pista, resultado o celebración. El texto largo no
+  se recorta: se presenta por pasos u hoja superpuesta.
+- Entrada, cuatro preguntas iniciales y primera victoria antes de guardar
+  el perfil.
+- Familias de interacción: clasificar, emparejar, ordenar, completar,
+  comparar/elegir, detectar y producción abierta en dos pasos
+  (escribir → contrastar con criterios de la fuente).
+- Pistas solo donde la fuente las permite. Error explicado sin vidas ni
+  bloqueo: reintentar o marcar para repaso.
+- Repaso espaciado de la Unidad 1, biblioteca libre enlazada, pieza 1 de
+  Mi herramienta guardable/copiable y prueba corta de la Unidad 1.
+- Avance local versionado y preparado para sincronización por estudiante
+  con el patrón seguro existente (`/api/ruta` + migración Supabase).
+  No se activaron cuentas, secretos ni la migración.
 
-## Guardado y backend futuro
+## Editorial
 
-El avance de ruta se guarda en el navegador con la clave `trama-ruta-v1`. El estado es JSON versionado (`version: 1`) e incluye perfil, resultados por actividad, intentos, uso de pista, confianza, herramienta y días de práctica.
-
-Ese mismo JSON está pensado para guardarse después por estudiante en Supabase, sin activar nada en esta entrega. La ruta recomendada es añadir una columna o tabla privada de estado de ruta asociada al estudiante autenticado, reutilizando el patrón actual de `/api/avance`: verificar token en servidor, aislar por estudiante, controlar revisión para conflictos entre dispositivos y nunca exponer la clave de servicio al navegador. No se configuraron secretos, cuentas ni migraciones.
+- T3.2-A01: la pista ya no revela la respuesta; el conversor y el
+  validador protegen la corrección.
+- T4.4-A09: la posición correcta varía por área; ya no es siempre B.
+- Precios y privacidad de T1.5/U5 fueron reverificados contra fuentes
+  oficiales el 2026-12-20. Reverificar si la publicación se retrasa.
 
 ## Cómo probarlo localmente
 
@@ -37,19 +57,12 @@ Abrir `http://127.0.0.1:3107/ruta`.
 Pruebas de navegador:
 
 ```bash
-npx playwright install chromium
-npx playwright test tests/ruta.spec.ts
+npx playwright test tests/ruta.spec.ts tests/biblioteca.spec.ts
 ```
 
-## Pendientes editoriales y decisiones
+## Siguiente paso
 
-1. Aprobar la experiencia de la Unidad 1 con contenido real antes de abrir las unidades dos a cinco.
-2. T3.2-A01: la pista de la fuente revela la respuesta; necesita reescritura aprobada.
-3. T4.4-A09: la respuesta correcta es siempre B en las variantes; conviene rebalancear.
-4. Reverificar precios y privacidad de T1.5 y la Unidad 5 contra fuentes oficiales antes de publicar.
-5. Decidir si el registro/cuenta se ofrece después de la primera victoria y cómo se sincroniza el estado local con Supabase.
-6. Cuando la rama de Codex aparezca en GitHub, compararla antes de unir cualquier cosa; esta rama no la sobrescribe.
-
-## Siguiente paso recomendado
-
-Pierre prueba la Unidad 1 completa en teléfono y escritorio. Con su aprobación de la interacción, abrir las unidades dos a cinco usando el mismo motor y revisar editorialmente las actividades que el motor marque como abiertas o predecibles.
+1. Pierre prueba la Unidad 1 con dirección D en teléfono/preview.
+2. Si aprueba, abrir unidades 2–5 con el mismo motor y sistema visual.
+3. Recién después decidir integración a `main` y despliegue en Vercel.
+4. Activar Supabase solo con proyecto, migración y variables confirmadas.

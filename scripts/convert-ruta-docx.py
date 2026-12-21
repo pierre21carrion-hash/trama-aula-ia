@@ -60,6 +60,32 @@ AREA_CODES = ["V", "O", "N", "E", "G"]
 
 warnings: list[str] = []
 
+# Correcciones editoriales aprobadas para la versión final de Etapa 1
+# (2026-12-20). No cambian respuestas: la pista de T3.2-A01 ya no revela
+# la solución y en T4.4-A09 se alterna la posición A/B de las variantes
+# V/N/G para que la opción correcta no sea siempre B.
+EDITORIAL_HINTS = {
+    "T3.2-A01": "Pregúntate qué necesitas para resumir los acuerdos de hoy; "
+                "lo que no ayuda a decidir sobra.",
+}
+EDITORIAL_CRITERIA = {
+    "T4.4-A09": "[ ] Elige la salida que cumple los criterios (la posición "
+                "varía según tu área); [ ] Justifica usando al menos 2 de "
+                "los 3 criterios.",
+}
+EDITORIAL_SWAP_VARIANTS = {"T4.4-A09": ("V", "N", "G")}
+
+
+def apply_editorial(act: dict) -> dict:
+    if act["id"] in EDITORIAL_HINTS:
+        act["hint"] = EDITORIAL_HINTS[act["id"]]
+    if act["id"] in EDITORIAL_CRITERIA:
+        act["criterion"] = EDITORIAL_CRITERIA[act["id"]]
+    for code in EDITORIAL_SWAP_VARIANTS.get(act["id"], ()):
+        left, right = act["variants"][code].split(" / B ", 1)
+        act["variants"][code] = f"A {right} / B {left[2:]}"
+    return act
+
 
 def split_segments(body: str) -> list[tuple[str, str]]:
     """Parte el cuerpo de una actividad en (etiqueta, texto); '' = texto sin etiqueta."""
@@ -160,7 +186,7 @@ def parse_activity(text: str, unit_id: str, task_id: str, source_lesson: str) ->
     for field in ("prompt", "criterion", "explanation"):
         if not act[field]:
             warnings.append(f"{act_id}: campo obligatorio vacío: {field}")
-    return act
+    return apply_editorial(act)
 
 
 def parse_checkpoint(text: str, unit_id: str, piece: int) -> dict:

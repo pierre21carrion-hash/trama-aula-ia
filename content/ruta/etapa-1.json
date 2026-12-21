@@ -2064,7 +2064,7 @@
               "hintAllowed": true,
               "keyIdea": "Más texto no siempre es mejor; el exceso de información irrelevante (ruido) distrae al modelo y dispara errores.",
               "prompt": "Vas a resumir los acuerdos de hoy. ¿Qué sobra si pegas?: (a) Saludos de 20 correos viejos de enero; (b) Transcripción de la broma sobre el café; (c) Lista de decisiones y responsables; (d) Fotos repetidas sin relación.",
-              "hint": "Solo queda (c).",
+              "hint": "Pregúntate qué necesitas para resumir los acuerdos de hoy; lo que no ayuda a decidir sobra.",
               "criterion": "Sobran (a), (b), (d).",
               "criterionType": "answer",
               "explanation": "Limpiar antes de pegar mejora la exactitud y cuida tus límites de uso.",
@@ -3435,13 +3435,13 @@
               "hintAllowed": false,
               "prompt": "Evalúa dos salidas breves de tu área con 3 criterios (Exactitud, Claridad, Siguiente paso) y explica tu elección en 1 línea.",
               "variants": {
-                "V": "A promete envío hoy sin confirmar stock / B ofrece confirmar disponibilidad en 1 hora.",
+                "V": "A ofrece confirmar disponibilidad en 1 hora. / B promete envío hoy sin confirmar stock",
                 "O": "A omite fecha límite / B pone fecha y responsable.",
-                "N": "A lista 10 ideas sin costo / B prioriza 3 ideas con riesgo y primer paso.",
+                "N": "A prioriza 3 ideas con riesgo y primer paso. / B lista 10 ideas sin costo",
                 "E": "A usa jerga universitaria para niños / B usa analogía clara.",
-                "G": "A redacta queja agresiva / B redacta reclamo firme y respetuoso."
+                "G": "A redacta reclamo firme y respetuoso. / B redacta queja agresiva"
               },
-              "criterion": "[ ] Elige B en todos los casos; [ ] Justifica usando al menos 2 de los 3 criterios.",
+              "criterion": "[ ] Elige la salida que cumple los criterios (la posición varía según tu área); [ ] Justifica usando al menos 2 de los 3 criterios.",
               "criterionType": "checklist",
               "explanation": "Decidir con criterios quita subjetividad.",
               "sourceLesson": "1.6, 6.7"

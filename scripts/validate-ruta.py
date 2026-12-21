@@ -102,6 +102,11 @@ def main() -> int:
     check(n_tasks == 25, f"tareas: {n_tasks} != 25")
     check(n_acts == 250, f"actividades: {n_acts} != 250")
     check(n_quiz_items == 50, f"ítems de prueba corta: {n_quiz_items} != 50")
+    by_id = {a["id"]: a for u in units for t in u["tasks"] for a in t["activities"]}
+    check("Solo queda" not in by_id["T3.2-A01"].get("hint", ""),
+          "T3.2-A01: la pista vuelve a revelar la respuesta")
+    check("Elige B en todos" not in by_id["T4.4-A09"]["criterion"],
+          "T4.4-A09: la respuesta correcta vuelve a ser siempre B")
     dupes = sorted({i for i in all_ids if all_ids.count(i) > 1})
     check(not dupes, f"IDs duplicados: {dupes}")
     check(data.get("counts") == {"units": 5, "tasks": 25, "activities": 250,
