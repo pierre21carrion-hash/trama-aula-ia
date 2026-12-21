@@ -141,6 +141,8 @@ test("Entrada, primera victoria, error, pista, acierto, mapa y persistencia", as
   await expect(page.getByRole("navigation", { name: "Ruta" }).getByText("Mi progreso")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Unidades de la Etapa 1" }).getByText("Unidad 5")).toBeVisible();
   await expect(page.getByText("Próximamente")).toHaveCount(0);
+  await expect(page.locator(".ruta-path-connector")).toHaveCount(30);
+  await expect(page.locator(".ruta-path-connector.is-current").first()).toBeAttached();
   await page.getByRole("button", { name: /T1\.1 Qué es la IA/ }).click();
   await expect(page.getByRole("dialog", { name: /T1\.1/ })).toBeVisible();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();

@@ -760,6 +760,30 @@ function FirstWin({
   );
 }
 
+const pathPositions = [-1, 0, 1, 0, -1, 0, 1] as const;
+
+function PathConnector({
+  from,
+  to,
+  state,
+}: {
+  from: number;
+  to: number;
+  state: "done" | "current" | "upcoming";
+}) {
+  const direction = to > from ? "right" : "left";
+  return (
+    <span
+      className={`ruta-path-connector ruta-path-connector-from-${from} ruta-path-connector-${direction} is-${state}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <path d={direction === "right" ? "M 0 0 C 0 62, 100 38, 100 100" : "M 100 0 C 100 62, 0 38, 0 100"} />
+      </svg>
+    </span>
+  );
+}
+
 function MapView({
   state,
   totalDone,
@@ -871,11 +895,20 @@ function MapView({
               {unit.tasks.map((task, index) => {
                 const doneCount = taskDone(task, state);
                 const isCurrent = task.id === nextTask.id && doneCount < 10;
+                const next = unit.tasks[index + 1];
+                const nextDone = next ? taskDone(next, state) === 10 : Boolean(piece?.updatedAt);
+                const nextCurrent = next ? next.id === nextTask.id && taskDone(next, state) < 10 : false;
+                const connectorState = doneCount === 10 && (nextDone || nextCurrent)
+                  ? "done"
+                  : isCurrent || nextCurrent
+                    ? "current"
+                    : "upcoming";
                 return (
                   <li
                     key={task.id}
-                    className={`ruta-path-stop ruta-path-stop-${index % 3} ${isCurrent ? "is-current" : ""}`}
+                    className={`ruta-path-stop ruta-path-stop-${pathPositions[index] + 1} ${isCurrent ? "is-current" : ""}`}
                   >
+                    <PathConnector from={pathPositions[index]} to={pathPositions[index + 1]} state={connectorState} />
                     {isCurrent && <Nudo state="senala" small hideBubble />}
                     <button
                       className={`ruta-node ruta-node-${taskShape(task)} ${doneCount === 10 ? "is-done" : ""}`}
@@ -905,7 +938,12 @@ function MapView({
                   </li>
                 );
               })}
-              <li className="ruta-path-stop ruta-path-stop-1">
+              <li className={`ruta-path-stop ruta-path-stop-${pathPositions[5] + 1}`}>
+                <PathConnector
+                  from={pathPositions[5]}
+                  to={pathPositions[6]}
+                  state={piece?.updatedAt && quizDone > 0 ? "done" : piece?.updatedAt ? "current" : "upcoming"}
+                />
                 <button
                   className="ruta-node ruta-node-diamond ruta-node-special"
                   onClick={() => onTool(unit.id)}
@@ -924,7 +962,7 @@ function MapView({
                   </small>
                 </span>
               </li>
-              <li className="ruta-path-stop ruta-path-stop-2">
+              <li className={`ruta-path-stop ruta-path-stop-${pathPositions[6] + 1}`}>
                 <button
                   className="ruta-node ruta-node-circle ruta-node-special"
                   onClick={() => onQuiz(unit.id)}

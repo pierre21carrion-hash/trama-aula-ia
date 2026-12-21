@@ -1579,3 +1579,52 @@ button.ruta-node-diamond:active { transform: rotate(45deg) translate(4px,4px); }
   .ruta-unit-head > div { min-width: 0; }
   .ruta-unit-head .ruta-node-mini { margin-top: 4px; }
 }
+
+/* Línea serpiente suave entre niveles */
+.ruta-path {
+  --ruta-path-offset: 72px;
+  --ruta-node-half: 46px;
+}
+.ruta-path::before { content: none; }
+.ruta-path-stop-0 { transform: translateX(calc(var(--ruta-path-offset) * -1)); }
+.ruta-path-stop-1 { transform: translateX(0); }
+.ruta-path-stop-2 { transform: translateX(var(--ruta-path-offset)); }
+.ruta-path-connector {
+  position: absolute;
+  top: var(--ruta-node-half);
+  bottom: calc(var(--ruta-node-half) * -1);
+  width: var(--ruta-path-offset);
+  z-index: 0;
+  pointer-events: none;
+}
+.ruta-path-connector-right { left: 50%; }
+.ruta-path-connector-left { left: calc(50% - var(--ruta-path-offset)); }
+.ruta-path-connector svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ruta-path-connector path {
+  fill: none;
+  stroke: #c9bdf0;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 9;
+  vector-effect: non-scaling-stroke;
+}
+.ruta-path-connector.is-current path { stroke: var(--ruta-accent); stroke-width: 5; }
+.ruta-path-connector.is-done path { stroke: var(--ruta-green); stroke-width: 5; }
+.ruta-path-stop .ruta-node-label { position: relative; z-index: 1; }
+.ruta-path-stop .ruta-nudo { z-index: 2; }
+@media (max-width: 520px) {
+  .ruta-path { --ruta-path-offset: 52px; --ruta-node-half: 42px; }
+}
+@media (min-width: 1024px) {
+  .ruta-path { --ruta-path-offset: 168px; --ruta-node-half: 52px; }
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .ruta-path { --ruta-path-offset: 112px; }
+}
+.ruta-path { overflow-x: clip; }
+.ruta-map, .ruta-map-head, .ruta-unit-index { min-width: 0; max-width: 100%; }
+.ruta-path-stop .ruta-node-label {
+  background: rgba(247,244,255,.9);
+  border-radius: 14px;
+  padding: 4px 10px;
+}
