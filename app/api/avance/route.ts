@@ -1,3 +1,4 @@
+import { fail, progressJson, readProgressBody } from "@/lib/progress-http";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import {
@@ -10,20 +11,18 @@ import {
 } from "@/lib/learning";
 import { reviewed } from "@/lib/review";
 const command = z.discriminatedUnion("type", [
-  z.object({
+  z.strictObject({
     type: z.literal("edit"),
     id: z.string().refine(validId),
     value: entrySchema,
   }),
-  z.object({ type: z.literal("import"), entries: entriesSchema }),
-  z.object({
+  z.strictObject({ type: z.literal("import"), entries: entriesSchema }),
+  z.strictObject({
     type: z.literal("exam"),
     module: z.number().int().min(0).max(9),
     answers: z.array(z.number().int()).length(5),
   }),
 ]);
-const fail = (status: number, message: string) =>
-  Response.json({ message }, { status });
 async function handle(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
     secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,15 +45,16 @@ async function handle(req: Request) {
     .maybeSingle();
   if (readError) return fail(503, "No se pudo consultar tu avance.");
   const revision = row?.revision ?? 0;
-  let state = snapshotSchema.parse(row?.state ?? blank());
+  const stored = snapshotSchema.safeParse(row ? row.state : blank());
+  if (!stored.success) return fail(503, "No se pudo leer el avance guardado.");
+  let state = stored.data;
   if (req.method === "GET")
-    return Response.json(
-      { state, revision },
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
+    return progressJson({ state, revision });
+  const body = await readProgressBody(req, 32 * 1024 * 1024);
+  if (body instanceof Response) return body;
   const parsed = z
-    .object({ revision: z.number().int().nonnegative(), command })
-    .safeParse(await req.json().catch(() => null));
+    .strictObject({ revision: z.number().int().nonnegative(), command })
+    .safeParse(body);
   if (!parsed.success) return fail(400, "Solicitud de avance inválida.");
   if (revision !== parsed.data.revision)
     return fail(
@@ -106,7 +106,7 @@ async function handle(req: Request) {
       "Hay cambios en otro equipo. Exporta tu borrador y recarga.",
     );
   if (result.error) return fail(503, "No se pudo guardar el avance.");
-  return Response.json({ ...payload, score });
+  return progressJson({ ...payload, score });
 }
 export const GET = handle;
 export const POST = handle;

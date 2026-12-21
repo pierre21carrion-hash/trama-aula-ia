@@ -1,3 +1,5 @@
+import { rutaByteLimit, rutaStateSchema as stateSchema } from "@/lib/ruta-schema";
+import { fail, progressJson, readProgressBody } from "@/lib/progress-http";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -8,56 +10,6 @@ import { z } from "zod";
  * y clave de servicio solo en servidor. Sin variables configuradas
  * responde 503 y la ruta sigue funcionando con guardado local.
  */
-const resultSchema = z.object({
-  status: z.enum(["correct", "review"]),
-  attempts: z.number().int().min(0).max(100),
-  hintUsed: z.boolean(),
-  confidence: z.enum(["low", "mid", "high"]).optional(),
-  answer: z.string().max(4000).optional(),
-  dueAt: z.string().max(40).optional(),
-  intervalDays: z.number().min(0).max(365).optional(),
-  reviews: z.number().int().min(0).max(1000).optional(),
-  updatedAt: z.string().max(40),
-});
-const stateSchema = z.object({
-  version: z.literal(2),
-  profile: z
-    .object({
-      area: z.string().max(120),
-      areaCode: z.string().max(4),
-      level: z.string().max(120),
-      goal: z.string().max(120),
-      minutes: z.string().max(120),
-    })
-    .optional(),
-  onboarded: z.boolean(),
-  results: z.record(z.string().max(20), resultSchema),
-  toolPieces: z.record(
-    z.string().max(10),
-    z.object({
-      fields: z.record(z.string().max(20), z.string().max(4000)),
-      checks: z.array(z.boolean()).max(20),
-      updatedAt: z.string().max(40).optional(),
-    }),
-  ),
-  quizResults: z.record(
-    z.string().max(20),
-    z.object({
-      status: z.enum(["correct", "review"]),
-      answer: z.string().max(4000).optional(),
-      updatedAt: z.string().max(40),
-    }),
-  ),
-  practiceDays: z.array(z.string().max(10)).max(2000),
-  resume: z
-    .object({ taskId: z.string().max(20), activityId: z.string().max(20) })
-    .optional(),
-  updatedAt: z.string().max(40).optional(),
-});
-
-const fail = (status: number, message: string) =>
-  Response.json({ message }, { status });
-
 async function handle(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
     secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -82,17 +34,17 @@ async function handle(req: Request) {
   const revision = row?.revision ?? 0;
   if (req.method === "GET") {
     const parsed = stateSchema.safeParse(row?.state);
-    return Response.json(
-      { state: parsed.success ? parsed.data : null, revision },
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
+    if (row && !parsed.success) return fail(503, "No se pudo leer la ruta guardada.");
+    return progressJson({ state: parsed.success ? parsed.data : null, revision });
   }
+  const body = await readProgressBody(req, rutaByteLimit + 1024);
+  if (body instanceof Response) return body;
   const parsed = z
-    .object({
+    .strictObject({
       revision: z.number().int().nonnegative(),
       state: stateSchema,
     })
-    .safeParse(await req.json().catch(() => null));
+    .safeParse(body);
   if (!parsed.success) return fail(400, "Solicitud de ruta inválida.");
   if (revision !== parsed.data.revision)
     return fail(409, "Hay cambios en otro equipo. Recarga para continuar.");
@@ -115,7 +67,7 @@ async function handle(req: Request) {
   if (result.error?.code === "23505" || (!result.data && !result.error))
     return fail(409, "Hay cambios en otro equipo. Recarga para continuar.");
   if (result.error) return fail(503, "No se pudo guardar tu ruta.");
-  return Response.json({ revision: revision + 1 });
+  return progressJson({ revision: revision + 1 });
 }
 export const GET = handle;
 export const POST = handle;
