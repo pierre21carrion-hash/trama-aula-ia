@@ -10,11 +10,13 @@ import {
   Library,
   Map,
   NotebookPen,
+  Route,
 } from "lucide-react";
 import { useState } from "react";
 import { useCourse } from "./store";
 const nav = [
   { to: "/", name: "Inicio", icon: House },
+  { to: "/ruta", name: "Ruta", icon: Route },
   { to: "/biblioteca", name: "Biblioteca", icon: Library },
   { to: "/mapa", name: "Mapa del curso", icon: Map },
   { to: "/glosario", name: "Glosario", icon: BookOpen },
@@ -51,6 +53,7 @@ export function Header() {
             {nav.map((n) => {
               const active =
                 path === n.to ||
+                (n.to === "/ruta" && path.startsWith("/ruta")) ||
                 (n.to === "/biblioteca" && /^\/(modulo|leccion)\//.test(path));
               return (
                 <Link
