@@ -55,11 +55,10 @@ import {
 import Nudo, { type NudoState } from "./Nudo";
 
 const content = contentJson as unknown as RutaContent;
-// Dirección D aprobada por Pierre. Preview elegido: solo la Unidad 1
-// abierta; las unidades 2–5 quedan como horizonte «Próximamente».
-const openUnitIds = new Set(["U1"]);
-const openUnits = content.units.filter((u) => openUnitIds.has(u.id));
-const horizonUnits = content.units.filter((u) => !openUnitIds.has(u.id));
+// Dirección D aprobada por Pierre. Etapa 1 completa: las cinco unidades
+// están abiertas en la rama segura; la integración final viene después.
+const openUnitIds = new Set(content.units.map((u) => u.id));
+const openUnits = content.units;
 const allTasks = openUnits.flatMap((u) => u.tasks);
 const allActivities = allTasks.flatMap((t) => t.activities);
 const taskShapes = ["circle", "square", "triangle", "diamond", "semicircle"] as const;
@@ -442,8 +441,8 @@ export default function RutaApp() {
             <p className="ruta-eyebrow">Etapa 1 · Usar la IA con criterio</p>
             <h1>Aprende IA haciendo.</h1>
             <p className="ruta-lead">
-              Empieza por la Unidad 1: sesiones cortas y una herramienta que
-              crece pieza a pieza. Una decisión por pantalla. Si fallas,
+              Cinco unidades, sesiones cortas y una herramienta que crece
+              pieza a pieza. Una decisión por pantalla. Si fallas,
               entiendes y reintentas: aquí nadie pierde por equivocarse.
             </p>
             <div className="ruta-actions">
@@ -461,10 +460,10 @@ export default function RutaApp() {
               </Link>
             </div>
             <dl className="ruta-facts">
-              <div><dt>50</dt><dd>actividades</dd></div>
-              <div><dt>5</dt><dd>tareas</dd></div>
-              <div><dt>1</dt><dd>unidad abierta</dd></div>
-              <div><dt>1</dt><dd>pieza de herramienta</dd></div>
+              <div><dt>250</dt><dd>actividades</dd></div>
+              <div><dt>25</dt><dd>tareas</dd></div>
+              <div><dt>5</dt><dd>unidades</dd></div>
+              <div><dt>5</dt><dd>piezas de herramienta</dd></div>
             </dl>
           </div>
           <Nudo state="saluda" />
@@ -787,13 +786,13 @@ function MapView({
   return (
     <section className="ruta-map">
       <div className="ruta-map-head">
-        <p className="ruta-eyebrow">Unidad 1 · Usar la IA con criterio</p>
-        <h1>{openUnits[0].title}</h1>
+        <p className="ruta-eyebrow">Etapa 1 · Usar la IA con criterio</p>
+        <h1>Tu camino completo</h1>
         <p className="ruta-progress-label">
-          {totalDone} de 50 actividades · {masteryLabel(totalDone, 50)}
+          {totalDone} de 250 actividades · {masteryLabel(totalDone, 250)}
         </p>
-        <div className="ruta-progress" aria-label={`${totalDone} de 50 actividades`}>
-          <span style={{ width: `${(totalDone / 50) * 100}%` }} />
+        <div className="ruta-progress" aria-label={`${totalDone} de 250 actividades`}>
+          <span style={{ width: `${(totalDone / 250) * 100}%` }} />
         </div>
         {dueCount > 0 && (
           <button className="ruta-review-banner" onClick={onReview}>
@@ -906,19 +905,6 @@ function MapView({
         );
       })}
 
-      <section className="ruta-horizon" aria-label="Unidades próximas">
-        {horizonUnits.map((unit) => (
-          <div key={unit.id} className="ruta-horizon-row">
-            <span className="ruta-node ruta-node-circle ruta-node-mini is-horizon" aria-hidden="true">
-              <span>{unit.number}</span>
-            </span>
-            <span>
-              <strong>Unidad {unit.number} · {unit.title}</strong>
-              <small>Próximamente</small>
-            </span>
-          </div>
-        ))}
-      </section>
 
       <p className="ruta-library-note">
         La <Link href="/biblioteca">biblioteca libre</Link> sigue abierta para profundizar.
@@ -996,7 +982,7 @@ function CompleteView({
       ? unitById.get(lastTask.unit)
       : undefined;
   const unitComplete = unit ? unitDone(unit, state) === 50 : false;
-  const stageComplete = totalDone === 50;
+  const stageComplete = totalDone === 250;
   const next = allTasks.find((t) => taskDone(t, state) < 10);
   const dueCount = dueActivities(state).length;
   const quizDone = unit?.quiz
@@ -1008,7 +994,7 @@ function CompleteView({
         state="celebra"
         message={
           stageComplete
-            ? "Unidad 1 completa. Lo hiciste tú."
+            ? "Etapa 1 completa. Lo hiciste tú."
             : unitComplete
               ? `Unidad ${unit?.number} completa. Tu herramienta creció.`
               : "Sesión cerrada. Eso cuenta como práctica real."
@@ -1016,7 +1002,7 @@ function CompleteView({
       />
       <h1>
         {stageComplete
-          ? "Unidad 1 completa"
+          ? "Etapa 1 completa"
           : unitComplete
             ? `Unidad ${unit?.number} completa`
             : mode === "review" && !completedUnitId
@@ -1028,7 +1014,7 @@ function CompleteView({
                   : "Sesión terminada"}
       </h1>
       <p>
-        Llevas {totalDone} de 50 actividades
+        Llevas {totalDone} de 250 actividades
         {unit ? ` · Unidad ${unit.number}: ${unitDone(unit, state)} de 50` : ""}.
         Tu avance quedó guardado en este navegador
         {dueCount ? ` y ${dueCount} actividades esperan repaso` : ""}.
@@ -2114,8 +2100,7 @@ function ToolBuilder({
             key={u.id}
             className={u.id === unit.id ? "is-picked" : ""}
             aria-pressed={u.id === unit.id}
-            aria-label={`Pieza ${u.checkpoint?.piece}: ${u.title}${openUnitIds.has(u.id) ? "" : ", próximamente"}`}
-            disabled={!openUnitIds.has(u.id)}
+            aria-label={`Pieza ${u.checkpoint?.piece}: ${u.title}`}
             onClick={() => onUnit(u.id)}
           >
             {u.checkpoint?.piece}
@@ -2272,18 +2257,18 @@ function ProgressView({
     <section className="ruta-focus ruta-progress-view">
       <p className="ruta-eyebrow">Mi avance en la ruta</p>
       <h1>
-        {done} de 50 · {masteryLabel(done, 50)}
+        {done} de 250 · {masteryLabel(done, 250)}
       </h1>
       <div className="ruta-progress" aria-hidden="true">
-        <span style={{ width: `${(done / 50) * 100}%` }} />
+        <span style={{ width: `${(done / 250) * 100}%` }} />
       </div>
       <dl className="ruta-stats">
         <div><dt>{correct}</dt><dd>correctas</dd></div>
         <div><dt>{review}</dt><dd>para repasar</dd></div>
         <div><dt>{dueCount}</dt><dd>vencidas hoy</dd></div>
         <div><dt>{state.practiceDays.length}</dt><dd>días de práctica</dd></div>
-        <div><dt>{quizDone}/10</dt><dd>prueba corta</dd></div>
-        <div><dt>{pieces}/1</dt><dd>pieza de herramienta</dd></div>
+        <div><dt>{quizDone}/50</dt><dd>pruebas cortas</dd></div>
+        <div><dt>{pieces}/5</dt><dd>piezas de herramienta</dd></div>
       </dl>
       <p className="ruta-note">
         {withHint} actividades salieron con pista: no es trampa, es el andamio
@@ -2315,15 +2300,6 @@ function ProgressView({
             </li>
           );
         })}
-        {horizonUnits.map((unit) => (
-          <li key={unit.id} className="ruta-progress-row">
-            <span>
-              <strong>Unidad {unit.number} · {unit.title}</strong>
-              <small>Próximamente</small>
-            </span>
-            <span className="ruta-unit-count">—</span>
-          </li>
-        ))}
       </ol>
 
       <h2 className="ruta-section-title">Tu confianza, calibrada</h2>

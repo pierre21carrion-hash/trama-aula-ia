@@ -76,7 +76,7 @@ export function Facts() {
     <div className="facts">
       {[
         [Layers, "10 módulos", "De fundamentos a proyecto"],
-        [NotebookPen, "Ruta guiada + biblioteca libre", "Unidad 1 y 63 lecciones abiertas"],
+        [NotebookPen, "Ruta guiada + biblioteca libre", "Etapa 1 completa y 63 lecciones abiertas"],
         [Clock3, "A tu ritmo", "Avance guardado en tu navegador"],
       ].map(([Icon, title, sub]) => {
         const I = Icon as typeof Layers;

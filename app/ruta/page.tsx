@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Ruta de aprendizaje · Trama",
     description:
-      "Unidad 1: sesiones cortas con Nudo, error sin castigo y una herramienta que construyes paso a paso.",
+      "Etapa 1 completa: sesiones cortas con Nudo, error sin castigo y una herramienta que construyes paso a paso.",
     url: "/ruta",
     siteName: "Trama",
     locale: "es_ES",

@@ -1,6 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
 import ruta from "../content/ruta/etapa-1.json";
-import { activityKind, parseRutaState, type RutaActivity } from "../lib/ruta";
+import {
+  activityKind,
+  expectedClassification,
+  expectedLetter,
+  expectedOrder,
+  expectedPairs,
+  parseItems,
+  parseLetterOptions,
+  parseMatchOptions,
+  parseRutaState,
+  type RutaActivity,
+} from "../lib/ruta";
 
 const activities = ruta.units.flatMap((u) =>
   u.tasks.flatMap((t) => t.activities),
@@ -51,6 +62,33 @@ test("Contenido: 5 unidades, 25 tareas, 250 actividades renderizables", async ()
   const byId = new Map(activities.map((a) => [a.id, a]));
   expect(byId.get("T3.2-A01")?.hint).not.toContain("Solo queda");
   expect(byId.get("T4.4-A09")?.criterion).not.toContain("Elige B en todos");
+  expect(activities.filter((a) => a.hint)).toHaveLength(125);
+  expect(activities.every((a) => a.prompt && a.criterion && a.explanation)).toBe(true);
+  const variants = activities.filter((a) => a.variants);
+  expect(variants).toHaveLength(25);
+  expect(variants.every((a) => ["V", "O", "N", "E", "G"].every((k) => a.variants?.[k]))).toBe(true);
+  for (const activity of activities) {
+    const kind = activityKind(activity);
+    if (kind === "choice") {
+      expect(parseLetterOptions(activity.prompt).map((o) => o.key), activity.id).toContain(expectedLetter(activity.criterion));
+    }
+    if (kind === "match") {
+      const left = parseItems(activity.prompt.split(/Opciones:/i)[0]);
+      const right = parseMatchOptions(activity.prompt).map((o) => o.key);
+      const pairs = expectedPairs(activity.criterion);
+      expect(left.every((item) => right.includes(pairs[item.key])), activity.id).toBe(true);
+    }
+    if (kind === "order") {
+      const items = parseItems(activity.prompt).map((i) => i.key).sort();
+      expect([...expectedOrder(activity.criterion)].sort(), activity.id).toEqual(items);
+    }
+    if (kind === "classify") {
+      const items = parseItems(activity.prompt);
+      const expected = expectedClassification(activity.criterion, items.map((i) => i.key));
+      expect(Object.keys(expected).length, activity.id).toBeGreaterThan(0);
+      expect(Object.keys(expected).every((key) => items.some((item) => item.key === key)), activity.id).toBe(true);
+    }
+  }
 });
 
 test("Estado v1 del prototipo migra a v2 sin perder la herramienta", async () => {
@@ -93,10 +131,10 @@ test("Entrada, primera victoria, error, pista, acierto, mapa y persistencia", as
   await expect(page.getByText(/Primera victoria\. Ya empezaste/)).toBeVisible();
   await page.getByRole("button", { name: /Guardar mi avance/ }).click();
 
-  await expect(page.getByRole("heading", { name: "Qué es la IA y qué no es" })).toBeVisible();
-  await expect(page.getByText(/1 de 50 actividades/)).toBeVisible();
-  await expect(page.getByText("Unidad 2")).toBeVisible();
-  await expect(page.getByText("Próximamente").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu camino completo" })).toBeVisible();
+  await expect(page.getByText(/1 de 250 actividades/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu camino de la Unidad 5" })).toBeAttached();
+  await expect(page.getByText("Próximamente")).toHaveCount(0);
   await page.getByRole("button", { name: /T1\.1 Qué es la IA/ }).click();
   await expect(page.getByRole("dialog", { name: /T1\.1/ })).toBeVisible();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -123,19 +161,19 @@ test("Entrada, primera victoria, error, pista, acierto, mapa y persistencia", as
   await page.reload();
   await expect(page.getByRole("heading", { name: "Emparejar" })).toBeVisible();
   await page.getByRole("button", { name: "Salir al mapa" }).click();
-  await expect(page.getByText(/2 de 50 actividades/)).toBeVisible();
+  await expect(page.getByText(/2 de 250 actividades/)).toBeVisible();
 });
 
-test("Móvil: Unidad 1 abre en pantalla fija y las demás quedan como horizonte", async ({ page }) => {
+test("Móvil: las 25 tareas de la Etapa 1 abren en pantalla fija", async ({ page }) => {
   await seedOnboarded(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const task of ruta.units[0].tasks) {
+  for (const task of ruta.units.flatMap((u) => u.tasks)) {
     await page.goto(`/ruta?t=${task.id}`);
     await expect(
       page.getByRole("heading", { name: task.activities[0].family }),
     ).toBeVisible();
     await expectNoPageScroll(page);
-    await expect(page.getByRole("button", { name: "Comprobar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Comprobar", exact: true })).toBeVisible();
   }
 });
 
@@ -153,18 +191,22 @@ test("Móvil: cada familia de interacción y la actividad más larga, sin scroll
     "T1.2-A01", // Ordenar
     "T1.2-A09", // Simular
     "T1.3-A05", // Reescribir
-    "T1.5-A01", // la consigna más larga de la Unidad 1
+    "T2.1-A01",
+    "T3.2-A01",
+    "T4.4-A09",
+    "T5.1-A02", // consigna más larga de la Etapa 1
   ];
   for (const id of samples) {
     await page.goto(`/ruta?a=${id}`);
     const activity = activities.find((a) => a.id === id)!;
     await expect(page.getByRole("heading", { name: activity.family })).toBeVisible();
     await expectNoPageScroll(page);
-    await expect(page.getByRole("button", { name: "Comprobar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Comprobar", exact: true })).toBeVisible();
   }
-  // Las unidades 2–5 no se abren por enlace directo todavía.
-  await page.goto("/ruta?a=T3.2-A01");
-  await expect(page.getByRole("heading", { name: "Qué es la IA y qué no es" })).toBeVisible();
+  // Enlace directo a la última unidad también abre.
+  await page.goto("/ruta?a=T5.5-A10");
+  await expect(page.getByRole("heading", { name: activities.find((a) => a.id === "T5.5-A10")!.family })).toBeVisible();
+  await expectNoPageScroll(page);
 });
 
 test("Error sin castigo: explicación, reintento y repaso espaciado", async ({ page }) => {
@@ -185,10 +227,10 @@ test("Error sin castigo: explicación, reintento y repaso espaciado", async ({ p
   await page.getByRole("button", { name: /Repaso breve/ }).click();
   await expect(page.getByRole("heading", { name: "Repaso" })).toBeVisible();
   await page.getByRole("button", { name: "Salir al mapa" }).click();
-  await expect(page.getByRole("heading", { name: "Qué es la IA y qué no es" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu camino completo" })).toBeVisible();
 });
 
-test("Herramienta: la pieza 1 se guarda y las demás quedan como horizonte", async ({ page }) => {
+test("Herramienta: las cinco piezas se pueden guardar", async ({ page }) => {
   await seedOnboarded(page);
   await page.goto("/ruta?vista=herramienta");
   await expect(page.getByRole("heading", { name: /Pieza 1/ })).toBeVisible();
@@ -200,7 +242,12 @@ test("Herramienta: la pieza 1 se guarda y las demás quedan como horizonte", asy
   }
   await page.getByRole("button", { name: /Guardar pieza 1/ }).click();
   await expect(page.getByText(/Pieza guardada/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Pieza 5:.*próximamente/ })).toBeDisabled();
+  await page.getByRole("button", { name: /Pieza 5:/ }).click();
+  await expect(page.getByRole("heading", { name: /Pieza 5/ })).toBeVisible();
+  const lastFields = page.locator(".ruta-tool textarea");
+  for (let i = 0; i < await lastFields.count(); i++) await lastFields.nth(i).fill(`Límite de prueba ${i + 1}`);
+  await page.getByRole("button", { name: /Guardar pieza 5/ }).click();
+  await expect(page.getByText(/Pieza guardada/)).toBeVisible();
   await page.reload();
   await page.goto("/ruta?vista=herramienta");
   await expect(page.getByText(/pieza 1 de 5/)).toBeVisible();
@@ -211,16 +258,16 @@ test("Herramienta: la pieza 1 se guarda y las demás quedan como horizonte", asy
 
 test("Prueba corta y progreso con copia de avance", async ({ page }) => {
   await seedOnboarded(page);
-  await page.goto("/ruta?quiz=U1");
+  await page.goto("/ruta?quiz=U5");
   await expect(page.getByRole("heading", { name: "Recupera de memoria" })).toBeVisible();
-  await page.getByLabel(/Tu respuesta/).fill("Es tarea humana");
+  await page.getByLabel(/Tu respuesta/).fill("Respuesta de prueba para contrastar");
   await page.getByRole("button", { name: "Contrastar" }).click();
   await expect(page.getByText(/Respuesta de la fuente/)).toBeVisible();
   await page.getByRole("button", { name: "La tenía" }).click();
   await expect(page.getByText(/2\/10/)).toBeVisible();
   await page.getByRole("button", { name: "Salir al mapa" }).click();
   await page.getByRole("button", { name: /Mi avance/ }).click();
-  await expect(page.getByText(/0 de 50/)).toBeVisible();
+  await expect(page.getByText(/0 de 250/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Descargar copia/ })).toBeVisible();
 });
 
@@ -267,5 +314,16 @@ test("Móvil: clasificar y emparejar sin scroll interno", async ({ page }) => {
       clientHeight: el.clientHeight,
     }));
     expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+  }
+});
+
+test("Móvil: las 250 actividades abren sin scroll de página", async ({ page }) => {
+  await seedOnboarded(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const activity of activities) {
+    await page.goto(`/ruta?a=${activity.id}`);
+    await expect(page.getByRole("heading", { name: activity.family })).toBeVisible();
+    await expectNoPageScroll(page);
+    await expect(page.getByRole("button", { name: "Comprobar", exact: true })).toBeVisible();
   }
 });
