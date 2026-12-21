@@ -129,11 +129,17 @@ test("Entrada, primera victoria, error, pista, acierto, mapa y persistencia", as
   await page.getByRole("button", { name: /Un programa que aprende patrones/ }).click();
   await page.getByRole("button", { name: "Comprobar", exact: true }).click();
   await expect(page.getByText(/Primera victoria\. Ya empezaste/)).toBeVisible();
-  await page.getByRole("button", { name: /Guardar mi avance/ }).click();
+  const saveButton = page.getByRole("button", { name: /Guardar mi avance/ });
+  const saveBox = await saveButton.boundingBox();
+  expect(saveBox?.height).toBeLessThanOrEqual(60);
+  await expect(page.getByRole("heading", { name: /Qué definición de IA/ })).toBeVisible();
+  await saveButton.click();
 
   await expect(page.getByRole("heading", { name: "Tu camino completo" })).toBeVisible();
   await expect(page.getByText(/1 de 250 actividades/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Tu camino de la Unidad 5" })).toBeAttached();
+  await expect(page.getByRole("heading", { name: ruta.units[4].title })).toBeAttached();
+  await expect(page.getByRole("navigation", { name: "Ruta" }).getByText("Mi progreso")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Unidades de la Etapa 1" }).getByText("Unidad 5")).toBeVisible();
   await expect(page.getByText("Próximamente")).toHaveCount(0);
   await page.getByRole("button", { name: /T1\.1 Qué es la IA/ }).click();
   await expect(page.getByRole("dialog", { name: /T1\.1/ })).toBeVisible();
@@ -266,7 +272,7 @@ test("Prueba corta y progreso con copia de avance", async ({ page }) => {
   await page.getByRole("button", { name: "La tenía" }).click();
   await expect(page.getByText(/2\/10/)).toBeVisible();
   await page.getByRole("button", { name: "Salir al mapa" }).click();
-  await page.getByRole("button", { name: /Mi avance/ }).click();
+  await page.getByRole("button", { name: /Mi progreso/ }).click();
   await expect(page.getByText(/0 de 250/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Descargar copia/ })).toBeVisible();
 });

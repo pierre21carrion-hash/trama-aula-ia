@@ -13,7 +13,7 @@ import {
   Copy,
   Download,
   Lightbulb,
-  Map as MapIcon,
+  Route as RouteIcon,
   RotateCcw,
   Upload,
   Wrench,
@@ -399,10 +399,11 @@ export default function RutaApp() {
     );
 
   const inSession = view === "session" || view === "quiz";
+  const inFocus = inSession || view === "onboarding" || view === "first";
 
   return (
-    <div className={`ruta-shell ${inSession ? "ruta-shell-focus" : ""}`}>
-      {!inSession && (
+    <div className={`ruta-shell ${inFocus ? "ruta-shell-focus" : ""}`}>
+      {!inFocus && (
         <header className="ruta-topbar">
           <button
             className="ruta-brand"
@@ -414,18 +415,23 @@ export default function RutaApp() {
             <Link className="ruta-chip" href="/">
               Inicio
             </Link>
-            <button className="ruta-chip" onClick={() => setView("map")}>
-              <MapIcon size={16} strokeWidth={1.8} /> Mapa
-            </button>
-            <button className="ruta-chip" onClick={() => setView("tool")}>
-              <Wrench size={16} strokeWidth={1.8} /> Herramienta
-            </button>
-            <button className="ruta-chip" onClick={() => setView("progress")}>
-              <ChartNoAxesColumnIncreasing size={16} strokeWidth={1.8} /> Mi avance
+            <button
+              className={`ruta-chip ${view === "map" ? "is-active" : ""}`}
+              aria-current={view === "map" ? "page" : undefined}
+              onClick={() => setView(state.onboarded ? "map" : "welcome")}
+            >
+              <RouteIcon size={16} strokeWidth={1.8} /> Ruta
             </button>
             <Link className="ruta-chip" href="/biblioteca">
               <BookOpen size={16} strokeWidth={1.8} /> Biblioteca
             </Link>
+            <button
+              className={`ruta-chip ${view === "progress" ? "is-active" : ""}`}
+              aria-current={view === "progress" ? "page" : undefined}
+              onClick={() => setView("progress")}
+            >
+              <ChartNoAxesColumnIncreasing size={16} strokeWidth={1.8} /> Mi progreso
+            </button>
           </nav>
         </header>
       )}
@@ -794,12 +800,34 @@ function MapView({
         <div className="ruta-progress" aria-label={`${totalDone} de 250 actividades`}>
           <span style={{ width: `${(totalDone / 250) * 100}%` }} />
         </div>
-        {dueCount > 0 && (
-          <button className="ruta-review-banner" onClick={onReview}>
-            <RotateCcw size={18} strokeWidth={1.8} />
-            Repaso breve: {dueCount} {dueCount === 1 ? "actividad" : "actividades"} para reforzar
+        <div className="ruta-map-actions" aria-label="Acciones de tu ruta">
+          <button className="ruta-primary" onClick={() => onTask(nextTask)}>
+            Continuar: {nextTask.id}
+            <ArrowRight size={18} strokeWidth={1.8} />
           </button>
-        )}
+          <button className="ruta-secondary" onClick={() => onTool(nextTask.unit)}>
+            <Wrench size={17} strokeWidth={1.8} /> Mi herramienta
+          </button>
+          {dueCount > 0 && (
+            <button className="ruta-secondary" onClick={onReview}>
+              <RotateCcw size={17} strokeWidth={1.8} /> Repaso breve ({dueCount})
+            </button>
+          )}
+        </div>
+        <nav className="ruta-unit-index" aria-label="Unidades de la Etapa 1">
+          {openUnits.map((unit) => {
+            const done = unitDone(unit, state);
+            const status = done === 50 ? "Completada" : unit.id === nextTask.unit ? "Estás aquí" : done > 0 ? "En camino" : "Próxima";
+            return (
+              <a key={unit.id} href={`#ruta-unidad-${unit.number}`} className={unit.id === nextTask.unit ? "is-current" : ""}>
+                <span className={`ruta-node ruta-node-${taskShapes[(unit.number - 1) % taskShapes.length]} ruta-node-mini`} aria-hidden="true">
+                  <span>{done === 50 ? <Check size={18} strokeWidth={2.4} /> : unit.number}</span>
+                </span>
+                <span><strong>Unidad {unit.number}</strong><small>{status} · {done}/50</small></span>
+              </a>
+            );
+          })}
+        </nav>
       </div>
 
       {openUnits.map((unit) => {
@@ -811,6 +839,7 @@ function MapView({
         return (
           <section
             key={unit.id}
+            id={`ruta-unidad-${unit.number}`}
             className={`ruta-unit ruta-unit-${unit.number}`}
             aria-label={`Unidad ${unit.number}: ${unit.title}`}
           >
@@ -822,11 +851,17 @@ function MapView({
                 <span>{unit.number}</span>
               </span>
               <div>
-                <p className="ruta-eyebrow">Unidad {unit.number}</p>
-                <h2>Tu camino de la Unidad {unit.number}</h2>
-                <p className="ruta-progress-label">
-                  {done} de 50 · {masteryLabel(done, 50)}
+                <p className="ruta-eyebrow">
+                  Unidad {unit.number} · {done === 50 ? "Completada" : unit.id === nextTask.unit ? "Estás aquí" : done > 0 ? "En camino" : "Próxima"}
                 </p>
+                <h2>{unit.title}</h2>
+                <p className="ruta-unit-objective">{unit.objective}</p>
+                <p className="ruta-progress-label">
+                  {done} de 50 actividades · {masteryLabel(done, 50)}
+                </p>
+                <div className="ruta-progress ruta-progress-thin" aria-hidden="true">
+                  <span style={{ width: `${(done / 50) * 100}%` }} />
+                </div>
               </div>
             </div>
             <ol
@@ -862,7 +897,9 @@ function MapView({
                           ? "Completada"
                           : isCurrent
                             ? "Sigue aquí"
-                            : `${doneCount}/10`}
+                            : doneCount > 0
+                              ? `En camino · ${doneCount}/10`
+                              : "Próxima"}
                       </small>
                     </span>
                   </li>
