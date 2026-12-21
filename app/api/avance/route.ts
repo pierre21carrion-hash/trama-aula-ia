@@ -1,4 +1,4 @@
-import { fail, progressJson, readProgressBody } from "@/lib/progress-http";
+import { fail, privateProgressHandler, progressJson, readProgressBody } from "@/lib/progress-http";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import {
@@ -108,5 +108,5 @@ async function handle(req: Request) {
   if (result.error) return fail(503, "No se pudo guardar el avance.");
   return progressJson({ ...payload, score });
 }
-export const GET = handle;
-export const POST = handle;
+export const GET = privateProgressHandler(handle);
+export const POST = GET;

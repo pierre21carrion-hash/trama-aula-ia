@@ -45,6 +45,14 @@ for (const [path, handler] of [["ruta", ruta], ["avance", avance]] as const) {
       const invalid = await handler.POST(request("dos", { ...body, extra: true }));
       expect(invalid.status).toBe(400);
       expect(invalid.headers.get("cache-control")).toContain("no-store");
+      const foreign = await handler.POST(request("dos", { ...body, student_id: "uno" }));
+      expect(foreign.status).toBe(400);
+      const oversized = request("dos", body);
+      oversized.headers.set("content-length", String(33 * 1024 * 1024));
+      expect((await handler.POST(oversized)).status).toBe(413);
+      const crossOrigin = request("dos", body);
+      crossOrigin.headers.set("origin", "https://example.test");
+      expect((await handler.POST(crossOrigin)).status).toBe(403);
       expect(rows.size).toBe(1);
     } finally {
       globalThis.fetch = original;
@@ -53,3 +61,12 @@ for (const [path, handler] of [["ruta", ruta], ["avance", avance]] as const) {
     }
   });
 }
+
+
+test("La lectura limitada cuenta bytes sin depender de Content-Length", async () => {
+  const { readProgressBody } = await import("../lib/progress-http");
+  const req = new Request("http://localhost", { method: "POST", body: JSON.stringify("ññ") });
+  const result = await readProgressBody(req, 4);
+  expect(result).toBeInstanceOf(Response);
+  expect((result as Response).status).toBe(413);
+});

@@ -30,3 +30,16 @@ export async function readProgressBody(req: Request, limit: number): Promise<unk
     reader.releaseLock();
   }
 }
+
+export function privateProgressHandler(handle: (req: Request) => Promise<Response>) {
+  return async (req: Request) => {
+    try {
+      const origin = req.headers.get("origin");
+      if (req.method === "POST" && origin && origin !== new URL(req.url).origin)
+        return fail(403, "Origen no permitido.");
+      return await handle(req);
+    } catch {
+      return fail(503, "La sincronización no está disponible. Conserva tu copia local.");
+    }
+  };
+}

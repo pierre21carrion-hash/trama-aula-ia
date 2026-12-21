@@ -1,5 +1,5 @@
 import { rutaByteLimit, rutaStateSchema as stateSchema } from "@/lib/ruta-schema";
-import { fail, progressJson, readProgressBody } from "@/lib/progress-http";
+import { fail, privateProgressHandler, progressJson, readProgressBody } from "@/lib/progress-http";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -32,10 +32,10 @@ async function handle(req: Request) {
     .maybeSingle();
   if (readError) return fail(503, "No se pudo consultar tu ruta.");
   const revision = row?.revision ?? 0;
+  const stored = stateSchema.safeParse(row?.state);
+  if (row && !stored.success) return fail(503, "No se pudo leer la ruta guardada.");
   if (req.method === "GET") {
-    const parsed = stateSchema.safeParse(row?.state);
-    if (row && !parsed.success) return fail(503, "No se pudo leer la ruta guardada.");
-    return progressJson({ state: parsed.success ? parsed.data : null, revision });
+    return progressJson({ state: stored.success ? stored.data : null, revision });
   }
   const body = await readProgressBody(req, rutaByteLimit + 1024);
   if (body instanceof Response) return body;
@@ -69,5 +69,5 @@ async function handle(req: Request) {
   if (result.error) return fail(503, "No se pudo guardar tu ruta.");
   return progressJson({ revision: revision + 1 });
 }
-export const GET = handle;
-export const POST = handle;
+export const GET = privateProgressHandler(handle);
+export const POST = GET;
