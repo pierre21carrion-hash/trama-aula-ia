@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { emptyRutaState, parseRutaState } from "../lib/ruta";
+import stage from "../content/ruta/etapa-1.json";
+import { correctFills, parseBank, emptyRutaState, parseRutaState, type RutaActivity } from "../lib/ruta";
 
 test("El estado importado exige registros válidos y claves del curso", () => {
   for (const change of [
@@ -146,4 +147,26 @@ test("Una respuesta pendiente de prueba corta se puede repasar desde Mi avance",
   await page.getByRole("button", { name: "La tenía" }).click();
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("trama-ruta-v1")!).quizResults["U5-Q03"].status)).toBe("correct");
+});
+
+test("Cada banco de palabras tiene exactamente una combinación aceptada", () => {
+  const activities = stage.units.flatMap(unit => unit.tasks.flatMap(task => task.activities)) as unknown as RutaActivity[];
+  let checked = 0;
+  for (const activity of activities) {
+    const bank = parseBank(activity.prompt);
+    if (activity.family !== "Completar" || !bank.length) continue;
+    const blanks = activity.prompt.match(/_{3,}/g)!.length;
+    const accepted: string[][] = [];
+    function visit(words: string[]) {
+      if (words.length === blanks) {
+        if (correctFills(activity, words)) accepted.push(words);
+        return;
+      }
+      for (const word of bank) if (!words.includes(word)) visit([...words, word]);
+    }
+    visit([]);
+    expect(accepted, activity.id).toHaveLength(1);
+    checked++;
+  }
+  expect(checked).toBe(25);
 });

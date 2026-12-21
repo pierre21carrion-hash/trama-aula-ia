@@ -30,12 +30,21 @@ for (const [path, handler] of [["ruta", ruta], ["avance", avance]] as const) {
         expect(target.pathname).toBe("/rest/v1/trama_" + (path === "ruta" ? "ruta" : "student") + "_progress");
         if (init?.method === "POST") {
           const row = JSON.parse(String(init.body));
+          if (rows.has(row.student_id))
+            return Response.json({ code: "23505" }, { status: 409 });
           rows.set(row.student_id, row);
           return Response.json({ revision: row.revision });
         }
         const id = target.searchParams.get("student_id")?.slice(3);
         expect(["uno","dos"]).toContain(id);
         const row = rows.get(id!);
+        if (init?.method === "PATCH") {
+          if (target.searchParams.get("revision") !== "eq." + row?.revision)
+            return Response.json([]);
+          const next = JSON.parse(String(init.body));
+          rows.set(id!, next);
+          return Response.json([{ revision: next.revision }]);
+        }
         return Response.json(row ? [row] : []);
       };
       expect((await handler.GET(request())).status).toBe(401);
@@ -54,6 +63,13 @@ for (const [path, handler] of [["ruta", ruta], ["avance", avance]] as const) {
       crossOrigin.headers.set("origin", "https://example.test");
       expect((await handler.POST(crossOrigin)).status).toBe(403);
       expect(rows.size).toBe(1);
+      for (const [owner, revision] of [["uno", 1], ["dos", 0]] as const) {
+        const requests = Array.from({ length: 2 }, () =>
+          handler.POST(request(owner, { ...body, revision })));
+        const statuses = (await Promise.all(requests)).map(response => response.status);
+        expect(statuses.sort()).toEqual([200, 409]);
+        expect(rows.get(owner)?.revision).toBe(revision + 1);
+      }
     } finally {
       globalThis.fetch = original;
       for (const key of ["NEXT_PUBLIC_SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY"])

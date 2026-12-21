@@ -91,11 +91,21 @@ test("La secuencia avanza sola y el tokenizador responde al escribir", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Capture the first transition even if a busy browser reaches frame one before the assertion.
+  await page.addInitScript(() => {
+    new MutationObserver(records => {
+      for (const record of records) {
+        const element = record.target;
+        if (element instanceof HTMLElement && record.oldValue === "0")
+          element.dataset.startedAtZero = "true";
+      }
+    }).observe(document, { attributes: true, attributeFilter: ["data-frame"], attributeOldValue: true, subtree: true });
+  });
   await page.goto("/leccion/1.7");
   const timeline = page.locator("figure [data-frame]");
   await timeline.scrollIntoViewIfNeeded();
-  await expect(timeline).toHaveAttribute("data-frame", "0");
-  await expect(timeline).toHaveAttribute("data-frame", "2");
+  await expect(timeline).toHaveAttribute("data-frame", "2", { timeout: 15000 });
+  await expect(timeline).toHaveAttribute("data-started-at-zero", "true");
   await page.goto("/leccion/0.2");
   await page.getByLabel("Frase para tokenizar").fill("Hola ☕");
   const tokens = page.locator(".visualTokens");
