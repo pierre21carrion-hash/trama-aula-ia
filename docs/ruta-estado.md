@@ -112,3 +112,14 @@ El documento en `74fc3b49128c6a4c8b71af8663bdc11805836824` conserva el recorrido
 - Los 203 controles son declaraciones de código y no 203 pruebas individuales. Se ejercitaron los recorridos principales, todas las lecciones, los cinco checkpoints, las 50 preguntas y cada tipo de actividad. Queda pendiente la evaluación humana de la corrección semántica de respuestas abiertas, las 125 variantes editoriales, tecnologías de asistencia reales y el flujo con dos dispositivos físicos.
 
 Las referencias utilizadas para la validación y el acceso por recurso fueron las guías oficiales de [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Next.js](https://nextjs.org/docs/app/guides/data-security), [Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security) y [Vercel](https://vercel.com/docs/deployment-protection).
+
+## Preview verificado el 21 de diciembre de 2026
+
+- Rama `ruta-prototipo-dash`, commit `72e687941359d65556447877c5cbd4c9d8d5037c`, confirmado en GitHub y en la copia local.
+- Vercel ya tenía el [preview de ese commit](https://trama-aula-pl1jj6hi6-pierre21carrion-hashs-projects.vercel.app) en estado `READY`. La URL permanente requiere acceso a Vercel.
+- En un navegador móvil emulado (390 × 664), se abrió Inicio y se desplegó el menú superior con Inicio, Ruta, Biblioteca y Mi progreso.
+- En `/ruta` se abrió la primera tarea de cada una de las cinco unidades. Las cinco tareas de cada unidad estaban habilitadas. Se completaron T1.1-A01 y T5.1-A01 con respuesta correcta y el mapa registró 2 de 250 actividades.
+- Biblioteca mostró 10 módulos. La lección 0.1 abrió como lectura con un enlace para practicar en la ruta. Mi progreso mostró esa lección como vista.
+- El dominio de producción seguía en el mismo despliegue de `main` (`a3ca80c`) antes y después de la prueba. Inicio devolvió HTTP 200 y `/ruta` devolvió HTTP 404.
+
+Fuente histórica: `74fc3b49128c6a4c8b71af8663bdc11805836824`.
